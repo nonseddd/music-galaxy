@@ -3,6 +3,7 @@ function hideIntro() {
     byId("intro").classList.add("off");
     byId("note").textContent = "";
 }
+
 async function flyToMyStar() {
     hideIntro();
     const genre = genres[homeStar.g];
@@ -59,7 +60,106 @@ async function flyToMyStar() {
     showMyStar();
 }
 
-const showControls = () => byId("hud").classList.remove("off");
+
+const touch = matchMedia("(pointer:coarse)").matches;
+const STEPS = [
+    [
+        null,
+        "Moving around",
+        touch ? "Drag to move and pinch to zoom. Zoom in to see more artists." : "Drag to move and scroll to zoom. Zoom in to see more artists.",
+    ],
+    [null, "Meet an artist", (touch ? "Tap" : "Click") + " any star to see who it is, who sounds like them, and hear a song."],
+    ["dock", "Keep going", "More like this takes you to a similar artist. Something different takes you to a new genre. Back takes you back."],
+    ["q", "Looking for someone?", "Search for any artist or genre here, or press Browse for the full list of genres."],
+    ["me", "Your star", "My star is where your listening puts you. You can share it, or press Compare to see how close you are to a friend."],
+];
+let step = -1;
+
+const seenTour = () => {
+    return recall("galaxy-tour", false);
+};
+
+
+function placeTour() {
+    if (step < 0) {
+        return;
+    }
+    const a = STEPS[step][0];
+    let b = byId("spot");
+    const c = byId("tc");
+    const w = c.offsetWidth;
+    const h = c.offsetHeight;
+    let k = {
+        left: innerWidth / 2,
+        top: innerHeight / 2,
+        width: 0,
+        height: 0,
+    };
+    if (a) {
+        const e = a === "dock" ? byId("dock").lastElementChild : byId(a);
+        k = e.getBoundingClientRect();
+    }
+    const p = a ? 6 : 0;
+    const x = k.left - p;
+    let y = k.top - p;
+    const kw = k.width + p * 2;
+    const kh = k.height + p * 2;
+    b.style.cssText = `left:${x}px;top:${y}px;width:${kw}px;height:${kh}px;${a ? "" : "opacity:.999;box-shadow:0 0 0 200vmax #02030a80;"}`;
+    c.style.left = Math.max(16, Math.min(innerWidth - w - 16, x + kw / 2 - w / 2)) + "px";
+    c.style.top = (a ? (y > innerHeight / 2 ? y - h - 14 : y + kh + 14) : innerHeight / 2 - h / 2) + "px";
+}
+
+function showStep(n) {
+    step = n;
+    const [, t, b] = STEPS[n];
+    byId("tt").textContent = t;
+    byId("tb").textContent = b;
+    byId("tn").textContent = `${n + 1} of ${STEPS.length}`;
+    byId("tg").textContent = n === STEPS.length - 1 ? "Start exploring" : "Next";
+    byId("ts").style.visibility = n === STEPS.length - 1 ? "hidden" : "";
+    byId("hint").hidden = true;
+    byId("tour").hidden = false;
+    placeTour();
+    byId("tg").focus();
+}
+
+function startTour() {
+    if (step >= 0 || !started) {
+        return;
+    }
+    closePanel();
+    showStep(0);
+}
+
+function endTour() {
+    step = -1;
+    byId("tour").hidden = true;
+    store("galaxy-tour", true);
+    byId("hint").hidden = true;
+    if (homeStar && !listener.mine) {
+        showMyStar();
+    } else if (lastStar) {
+        showArtist(lastStar, false);
+    }
+}
+byId("tg").onclick = () => (step < STEPS.length - 1 ? showStep(step + 1) : endTour());
+byId("ts").onclick = endTour;
+addEventListener("resize", placeTour);
+const tourWhenReady = () => {
+    if (!started || seenTour() || step >= 0) {
+        return;
+    }
+    if (currentFlight || lightSpeed.on) {
+        return setTimeout(tourWhenReady, 300);
+    }
+    startTour();
+};
+
+
+const showControls = () => {
+    byId("hud").classList.remove("off");
+    setTimeout(tourWhenReady, 900);
+};
 async function findListener(u, first) {
     u = u.trim();
     if (lightSpeed.on) {
@@ -143,8 +243,9 @@ async function findListener(u, first) {
 const lastUser = () => {
     return recall("galaxy-user", "");
 };
+
 function usernameForm(msg = "") {
-    const input = element("input", {
+    let input = element("input", {
         id: "who",
         placeholder: "ListenBrainz username",
         autocomplete: "off",
@@ -171,8 +272,8 @@ function usernameForm(msg = "") {
     );
     form.onsubmit = async (event) => {
         event.preventDefault();
-        const v = input.value;
-        let b = await findListener(v);
+        let v = input.value;
+        const b = await findListener(v);
         if (b) {
             if (n.isConnected && !byId("pane").classList.contains("shut")) {
                 n.textContent = b;
@@ -187,6 +288,7 @@ function usernameForm(msg = "") {
     };
     return [form, n];
 }
+
 
 async function startAtArtist(artist) {
     if (lightSpeed.on) {
@@ -219,7 +321,6 @@ async function startAtArtist(artist) {
         3,
     );
 }
-
 const firstHits = () => {
     const q = normalize(byId("first").value);
     return q
@@ -266,13 +367,6 @@ byId("s").onsubmit = (event) => {
         showStatus("That artist isn’t in the galaxy yet. Try another.");
     }
 };
-
-
-byId("hist").onclick = () => {
-    byId("f").hidden = byId("tip").hidden = false;
-    byId("hist").hidden = true;
-    byId("user").focus();
-};
 byId("f").onsubmit = async (event) => {
     event.preventDefault();
     showStatus("");
@@ -281,10 +375,11 @@ byId("f").onsubmit = async (event) => {
         byId("note").textContent = b;
     }
 };
+
 function useSavedPicks() {
     friend = null;
     updateCompareButton();
-    const p = recall("galaxy-picks", []);
+    let p = recall("galaxy-picks", []);
     listener = {
         user: "",
         mine: true,
@@ -293,8 +388,6 @@ function useSavedPicks() {
     };
     selectSet(0);
 }
-
-
 byId("look").onclick = async () => {
     if (!artists.length) {
         return;
@@ -326,7 +419,6 @@ byId("all").onclick = () => {
     closePanel();
     flyTo(homeView(), 2.4);
 };
-
 byId("br").onclick = showBrowse;
 byId("vs").onclick = showCompare;
 byId("where").onclick = () => (currentPlace < 0 ? showBrowse() : showGenre(currentPlace));
@@ -336,14 +428,11 @@ byId("ml").onclick = () => {
     countHint();
     moreLike();
 };
-
 byId("sd").onclick = () => {
     countHint();
     different();
 };
-
 byId("x").onclick = closePanel;
-
 byId("open").onclick = () => {
     if (byId("body").childElementCount) {
         byId("pane").classList.remove("shut");
@@ -353,13 +442,14 @@ byId("open").onclick = () => {
         showBrowse();
     }
 };
+
 let maxZoom = Math.log(2700);
 const minZoom = () => Math.log(Math.max(11, 125 - Math.hypot(camera.x, camera.y) * 0.6));
 
 // TODO clean this up
 function zoomBy(k, px = viewWidth / 2, py = viewHeight / 2) {
     stopFlight();
-    let a = unproject(px, py);
+    const a = unproject(px, py);
     camera.l = Math.max(minZoom(), Math.min(maxZoom, camera.l + k));
     camera.t += (tiltForZoom(camera.l) - camera.t) * Math.min(1, Math.abs(k) * 1.6);
     updateCamera();
@@ -371,14 +461,14 @@ function zoomBy(k, px = viewWidth / 2, py = viewHeight / 2) {
     keepInBounds();
 }
 
-
 const keepInBounds = () => {
-    let r = Math.hypot(camera.x, camera.y);
+    const r = Math.hypot(camera.x, camera.y);
     if (r > galaxyRadius * 1.05) {
         camera.x *= (galaxyRadius * 1.05) / r;
         camera.y *= (galaxyRadius * 1.05) / r;
     }
 };
+
 byId("zi").onclick = () =>
     flyTo(
         {
@@ -394,7 +484,7 @@ byId("zo").onclick = () =>
         0.5,
     );
 
-const overlay = byId("ui");
+let overlay = byId("ui");
 const pointers = new Map();
 let dragDistance = 0;
 let pinchDistance = 0;
@@ -431,6 +521,7 @@ const labelAt = (x, y) => {
     }
     return null;
 };
+
 
 overlay.onpointerdown = (event) => {
     if (lightSpeed.on) {
@@ -476,25 +567,24 @@ overlay.onpointermove = (event) => {
     hoveredArtist = null;
     if (pointers.size === 2) {
         const [a, b] = [...pointers.values()];
-        let d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
         if (pinchDistance) {
             zoomBy(Math.log(pinchDistance / d), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
         }
         pinchDistance = d;
     } else {
-        const a = unproject(...p);
+        let a = unproject(...p);
         const b = unproject(...n);
         if (a && b) {
             const dx = a[0] - b[0];
-            let dy = a[1] - b[1];
-            const c = Math.min(1, (cameraDistance * 0.3) / (Math.hypot(dx, dy) || 1));
+            const dy = a[1] - b[1];
+            let c = Math.min(1, (cameraDistance * 0.3) / (Math.hypot(dx, dy) || 1));
             camera.x += dx * c;
             camera.y += dy * c;
             keepInBounds();
         }
     }
 };
-
 overlay.onpointerup = (event) => {
     pointers.delete(event.pointerId);
     isDragging = pointers.size > 0;
@@ -503,7 +593,7 @@ overlay.onpointerup = (event) => {
     }
     let x = event.clientX;
     const y = event.clientY;
-    const k = labelAt(x, y);
+    let k = labelAt(x, y);
     if (k && k[0] === "g") {
         return showGenre(genres.findIndex((q) => "g" + q.n === k));
     }
@@ -512,7 +602,7 @@ overlay.onpointerup = (event) => {
         return showScene(+a, +b);
     }
     if (k && k[0] === "s") {
-        const artist = artists[+k.slice(1)];
+        let artist = artists[+k.slice(1)];
         if (artist) {
             return showArtist(artist);
         }
@@ -544,6 +634,7 @@ overlay.onpointercancel = (event) => {
     pointers.delete(event.pointerId);
     isDragging = pointers.size > 0;
 };
+
 overlay.onpointerleave = () => {
     pointerAt = null;
     hoveredArtist = null;
@@ -587,6 +678,9 @@ overlay.onkeydown = (event) => {
 };
 
 addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && step >= 0) {
+        return endTour();
+    }
     if (event.key === "Escape") {
         byId("hits").replaceChildren();
         if (started) {
@@ -594,8 +688,9 @@ addEventListener("keydown", (event) => {
         }
     }
 });
+
 const searchAll = () => {
-    let q = normalize(byId("q").value);
+    const q = normalize(byId("q").value);
     if (!q) {
         return [];
     }
@@ -603,7 +698,7 @@ const searchAll = () => {
         .map((x, i) => [x.n, arms[x.a] + " genre", () => showGenre(i), normalize(x.n)])
         .filter((x) => x[3].includes(q))
         .slice(0, 3);
-    const sc = [];
+    let sc = [];
     for (let i = 0; i < genres.length && sc.length < 3; i++) {
         genres[i].m.forEach((m, k) => {
             if (sc.length < 3 && m.includes(q) && !gs.some((x) => normalize(x[0]) === m)) {
@@ -629,7 +724,7 @@ const openResult = (r) => {
 };
 
 byId("q").oninput = () => {
-    let r = searchAll();
+    const r = searchAll();
     byId("hits").replaceChildren(
         ...r.map((x) =>
             element(
@@ -657,7 +752,7 @@ byId("q").oninput = () => {
 
 byId("q").onkeydown = (event) => {
     if (event.key === "Enter") {
-        let r = searchAll();
+        const r = searchAll();
         if (r[0]) {
             openResult(r[0]);
         }

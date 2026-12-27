@@ -8,7 +8,6 @@ function resizeCanvases() {
   }
 }
 
-
 function onResize() {
   pixelRatio = Math.min(devicePixelRatio || 1, 2);
   viewWidth = innerWidth;
@@ -19,11 +18,10 @@ function onResize() {
 
 let lastFrameTime = 0;
 let clock = 0;
-
 function onFrame(t) {
   requestAnimationFrame(onFrame);
   const raw = (t - lastFrameTime) / 1000 || 0;
-  let dt = Math.min(0.05, raw);
+  const dt = Math.min(0.05, raw);
   lastFrameTime = t;
   // drop the resolution if frames are slow
   if (artists.length && raw < 0.5) {
@@ -48,7 +46,7 @@ function update(dt, draw = true) {
   if (!started && !currentFlight && !reducedMotion) {
     camera.w += dt * 0.03;
   }
-  const e = reducedMotion ? 1 : 1 - Math.exp(-dt * 5);
+  let e = reducedMotion ? 1 : 1 - Math.exp(-dt * 5);
   offsetX += (shiftGoal[0] - offsetX) * e;
   offsetY += (shiftGoal[1] - offsetY) * e;
   updateCamera();
@@ -103,7 +101,7 @@ async function start() {
     genres.forEach((genre, i) => {
       genre.wt = genre.w;
       genre.w = spinSpeed(genre);
-      const c = hexToRgb(armColors[genre.a]);
+      let c = hexToRgb(armColors[genre.a]);
       const k = (((i * 0.618) % 1) - 0.5) * 0.36;
       const m = (c[0] + c[1] + c[2]) / 3;
       genre.rgb = [c[0] + k * (1 - m), c[1] - k * 0.25, c[2] - k * (1 - m)].map(
@@ -114,7 +112,7 @@ async function start() {
     rotateGenres();
     artistsByGenre = genres.map(() => []);
     soundData = stars.f;
-    let names = stars.name.split('\n');
+    const names = stars.name.split('\n');
     artists = names.map((name, i) => ({
       i,
       name,
@@ -150,9 +148,7 @@ async function start() {
     if (hintCount() > 2) {
       byId('hint').hidden = true;
     }
-    if (lastUser()) {
-      byId('hist').click();
-    }
+    byId('mine').disabled = false;
     updateDock();
     document.fonts?.load('16px Michroma');
     document.fonts?.load('16px Saira');

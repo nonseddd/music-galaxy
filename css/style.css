@@ -114,6 +114,62 @@ a {
   pointer-events: auto;
   max-width: 560px;
 }
+#intro > #ways {
+  max-width: 860px;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 16px;
+  text-align: left;
+}
+#ways .way {
+  background: #0a0d18c9;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px 10px;
+}
+#ways .way p {
+  margin-top: 0;
+}
+#ways label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+#ways > #note {
+  grid-column: 1/-1;
+  text-align: center;
+  min-height: 26px;
+}
+#ways > #look {
+  grid-column: 1/-1;
+  justify-self: center;
+}
+@media (max-width: 760px) {
+  #intro > #ways {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    max-width: 440px;
+  }
+  #hint {
+    display: none;
+  }
+  #intro {
+    padding: 5vh 16px 3vh;
+  }
+  #ways > #note:empty {
+    display: none;
+  }
+  #ways .start {
+    flex-wrap: nowrap;
+  }
+  #ways .start > * {
+    min-width: 0;
+  }
+  #ways .go {
+    flex: none;
+  }
+}
 #intro h1 {
   font-size: clamp(30px, 5.4vw, 50px);
   margin-bottom: 12px;
@@ -395,6 +451,52 @@ details .chips {
 .chips button {
   padding: 6px 12px;
   font-size: 15px;
+}
+#tour {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+}
+#spot {
+  position: absolute;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 200vmax #02030ab8,
+    0 0 0 2px #ffc983;
+  transition: all 0.35s;
+}
+#tc {
+  position: absolute;
+  width: min(340px, calc(100vw - 32px));
+  background: #0d1120;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  transition:
+    left 0.35s,
+    top 0.35s;
+}
+#tc h3 {
+  margin: 0;
+}
+#tc p {
+  margin: 6px 0 14px;
+}
+#tc > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+#tn {
+  color: var(--mut);
+  font-size: 15px;
+}
+@media (prefers-reduced-motion: reduce) {
+  #spot,
+  #tc {
+    transition: none;
+  }
 }
 .card {
   margin-top: 12px;

@@ -172,6 +172,11 @@ function showBrowse() {
         style: "margin-top:18px",
       },
       element("button", {
+        textContent: "Show me around",
+        onclick: startTour,
+      }),
+      " ",
+      element("button", {
         textContent: "How this works",
         onclick: showAbout,
       }),

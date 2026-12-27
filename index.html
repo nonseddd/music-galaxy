@@ -24,41 +24,44 @@
     <section id="intro">
       <div>
         <h1>Find your place in the music galaxy</h1>
-        <p id="lede">Every star is an artist. Type one you love to start there, and find what’s nearby.</p>
+        <p id="lede">Every star is an artist. Find your own star, or start from an artist you love.</p>
       </div>
-      <div>
-        <form id="s" class="start">
-          <div class="find">
-            <div id="fh"></div>
-            <input
-              id="first"
-              aria-label="An artist you love"
-              placeholder="An artist you love"
-              autocomplete="off"
-              spellcheck="false"
-            />
-          </div>
-          <button class="go" id="fly" disabled>Loading stars…</button>
-        </form>
-        <p class="sm mut" id="note" role="status"></p>
-        <p class="alt">
-          <button id="look">Just look around</button><button id="hist">Use my listening history</button>
-        </p>
-        <form id="f" class="start" hidden>
-          <input
-            id="user"
-            aria-label="ListenBrainz username"
-            placeholder="ListenBrainz username"
-            autocomplete="off"
-            spellcheck="false"
-          /><button class="go">Find my star</button>
-        </form>
-        <p class="sm mut" id="tip" hidden>
-          Use Last.fm or Spotify?
-          <a href="https://listenbrainz.org/settings/import/" target="_blank" rel="noopener"
-            >Import your history to ListenBrainz</a
-          >, free.
-        </p>
+      <div id="ways">
+        <div class="way">
+          <form id="f">
+            <label for="user">Your ListenBrainz username</label>
+            <div class="start">
+              <input
+                id="user"
+                placeholder="Username"
+                autocomplete="off"
+                autocapitalize="none"
+                spellcheck="false"
+              /><button class="go" id="mine" disabled>Find my star</button>
+            </div>
+          </form>
+          <p class="sm mut" id="tip">
+            Use Last.fm or Spotify?
+            <a href="https://listenbrainz.org/settings/import/" target="_blank" rel="noopener"
+              >Import your history to ListenBrainz</a
+            >, free.
+          </p>
+        </div>
+        <div class="way">
+          <form id="s">
+            <label for="first">Or an artist you love</label>
+            <div class="start">
+              <div class="find">
+                <div id="fh"></div>
+                <input id="first" placeholder="Artist" autocomplete="off" spellcheck="false" />
+              </div>
+              <button class="go" id="fly" disabled>Loading stars…</button>
+            </div>
+          </form>
+          <p class="sm mut">No account needed.</p>
+        </div>
+        <p id="note" role="status"></p>
+        <button id="look">Just look around</button>
       </div>
     </section>
 
@@ -89,6 +92,16 @@
         </div>
       </div>
       <button id="open">Open menu</button>
+      <div id="tour" role="dialog" aria-modal="true" aria-labelledby="tt" hidden>
+        <div id="spot"></div>
+        <div id="tc">
+          <h3 id="tt"></h3>
+          <p id="tb"></p>
+          <div>
+            <button id="ts">Skip</button><span id="tn"></span><button class="go" id="tg">Next</button>
+          </div>
+        </div>
+      </div>
       <aside id="pane" class="shut" aria-live="polite">
         <button id="x" aria-label="Close">×</button>
         <div id="body"></div>
