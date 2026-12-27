@@ -68,7 +68,7 @@ const loadData = (name) =>
   new Promise((resolve, reject) => {
     document.head.append(
       element('script', {
-        src: `data/${name}.js`,
+        src: `data/${name}.js?v=f38bba`,
         onload: () => resolve(window.DATA[name + '.json']),
         onerror: reject,
       }),
