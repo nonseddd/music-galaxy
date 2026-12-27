@@ -369,8 +369,99 @@ summary span {
 details .chips {
   padding: 4px 0 14px;
 }
-@media (max-width: 1320px) {
+#vol {
+  display: flex;
+  align-items: center;
+  padding-right: 10px;
+}
+#vol[hidden] {
+  display: none;
+}
+#dock #vm {
+  padding: 8px 6px;
+  display: grid;
+  place-items: center;
+}
+#vol .q,
+#vol.quiet .w {
+  display: none;
+}
+#vol.quiet .q {
+  display: block;
+}
+#vr {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 92px;
+  height: 28px;
+  margin: 0 0 0 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+#vr::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--gold) var(--v), #ffffff38 var(--v));
+}
+#vr::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: #ffffff38;
+}
+#vr::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--gold);
+}
+#vr::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: #fff;
+}
+#vr::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+}
+#pl {
+  min-width: 112px;
+}
+@media (max-width: 1450px) {
   .up #ctl {
+    bottom: 116px;
+  }
+}
+@media (max-width: 1100px) {
+  #ctl {
+    bottom: 116px;
+  }
+  .up #vr {
+    display: none;
+  }
+  .up #vol {
+    padding-right: 0;
+  }
+}
+@media (max-width: 960px) {
+  .up #dock {
+    left: 16px;
+    transform: none;
+    max-width: calc(100vw - 408px);
+  }
+  .up #dock button {
+    padding: 6px 8px;
+    font-size: 15px;
+    min-width: 0;
+  }
+  .up #vol,
+  .up #hint {
     display: none;
   }
 }
@@ -653,6 +744,13 @@ details .chips {
   padding: 18px 0;
 }
 @media (max-width: 760px) {
+  #vol,
+  .up #ctl {
+    display: none;
+  }
+  #dock #pl {
+    min-width: 0;
+  }
   #vs {
     position: fixed;
     right: 16px;

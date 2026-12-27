@@ -1,5 +1,5 @@
 let friend = null
-let friendColor = '#ff9ae0'
+const friendColor = '#ff9ae0'
 const myColor = '#ffc983'
 const friendSet = () =>
 	friend &&
@@ -20,8 +20,8 @@ function compareSets(a, b) {
 			(t, [i, u]) => t + y.reduce((v, [j, w]) => v + u * w * near(i, j), 0),
 			0,
 		)
-	const A = a.home
-	const B = b.home
+	let A = a.home
+	let B = b.home
 	const genre = Math.min(
 		1,
 		k(A.share, B.share) / Math.sqrt(k(A.share, A.share) * k(B.share, B.share)),
@@ -31,11 +31,11 @@ function compareSets(a, b) {
 		return new Map(l.map((x) => [x[0], x[1] / t]))
 	}
 	const m = part(a.list)
-	const n = part(b.list)
-	const both = [...m.keys()]
+	let n = part(b.list)
+	let both = [...m.keys()]
 		.filter((x) => n.has(x))
 		.sort((x, y) => m.get(y) + n.get(y) - m.get(x) - n.get(x))
-	const art = Math.sqrt(
+	let art = Math.sqrt(
 		both.reduce((t, x) => t + Math.min(m.get(x), n.get(x)), 0),
 	)
 	const sound = Math.exp(-Math.hypot(...A.f.map((v, i) => v - B.f[i])) / 8)
@@ -69,6 +69,7 @@ function updateCompareButton() {
 		b.classList.remove('on')
 	}
 }
+
 function showCompare() {
 	if (!homeStar) {
 		return showMyStar()
@@ -90,15 +91,17 @@ function showCompare() {
 		...friendForm(),
 	)
 }
+
+
 function sharedPicks(a, b, n) {
 	const h = (x) => new Set(x.list.map((y) => y[0]))
-	let A = h(a)
+	const A = h(a)
 	let B = h(b)
 	const x = similarArtists(a.list, 500, (o) => !B.has(o))
-	let y = new Map(
+	const y = new Map(
 		similarArtists(b.list, 500, (o) => !A.has(o)).map((o, i) => [o, i]),
 	)
-	let l = x
+	const l = x
 		.map((o, i) => [o, y.has(o) ? Math.max(i, y.get(o)) : 1e9])
 		.filter((o) => o[1] < 1e9)
 		.sort((p, q) => p[1] - q[1])
@@ -124,7 +127,6 @@ function showBothStars(sec = 3) {
 		sec,
 	)
 }
-
 function showComparison(go = true) {
 	if (!homeStar || !friend) {
 		return showMyStar()
@@ -132,21 +134,21 @@ function showComparison(go = true) {
 	selectedArtist = null
 	currentTrip = null
 	remember('vs', showComparison)
-	const a = listener.sets[listener.i]
+	let a = listener.sets[listener.i]
 	const b = friendSet()
-	let A = homeStar
+	const A = homeStar
 	const B = (friend.home = b.home)
 	const N = friend.user
 	const { score, both, genre: mg, art: ma, sound: ms } = compareSets(a, b)
-	const mineL = new Set(A.list)
-	const theirL = new Set(B.list)
+	let mineL = new Set(A.list)
+	let theirL = new Set(B.list)
 	const pct = (x) => Math.round(x * 100) + '%'
 	if (go) {
 		showBothStars()
 	}
-	let sa = new Map(A.share)
+	const sa = new Map(A.share)
 	let sb = new Map(B.share)
-	const gs = [...new Set([...sa.keys(), ...sb.keys()])]
+	let gs = [...new Set([...sa.keys(), ...sb.keys()])]
 		.sort(
 			(x, y) =>
 				(sb.get(y) || 0) +
@@ -388,7 +390,7 @@ async function loadFriend(u) {
 	if (listener.user && normalize(u) === normalize(listener.user)) {
 		return 'That’s you! Try a friend’s username.'
 	}
-	let w = listener
+	const w = listener
 	stopFlight()
 	closePanel()
 	byId('hud').classList.add('off')
@@ -410,13 +412,13 @@ async function loadFriend(u) {
 	friend.sets.forEach((x) => {
 		placeStar(x)
 		const o = w.sets.find((y) => y.label === x.label) || w.sets[w.i]
-		const artist = o.home || placeStar(o)
+		let artist = o.home || placeStar(o)
 		if (
 			artist &&
 			artist.g === x.home.g &&
 			Math.hypot(artist.ox - x.home.ox, artist.oy - x.home.oy) < 7
 		) {
-			let k = Math.atan2(x.home.oy - artist.oy, x.home.ox - artist.ox) || 0
+			const k = Math.atan2(x.home.oy - artist.oy, x.home.ox - artist.ox) || 0
 			x.home.ox = artist.ox + Math.cos(k) * 7
 			x.home.oy = artist.oy + Math.sin(k) * 7
 		}
@@ -432,6 +434,7 @@ async function loadFriend(u) {
 	showComparison()
 	return ''
 }
+
 
 function friendForm(msg = '', v = '') {
 	let input = element('input', {
@@ -466,7 +469,7 @@ function friendForm(msg = '', v = '') {
 			})
 		}
 	}
-	let form = element(
+	const form = element(
 		'form',
 		{
 			className: 'who',

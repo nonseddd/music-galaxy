@@ -2,6 +2,7 @@ let visited = [];
 let travelled = [];
 let lastStar = null;
 const currentArtist = () => selectedArtist || lastStar;
+
 function remember(key, go) {
   if (visited.length && visited[visited.length - 1].key === key) {
     visited.pop();
@@ -16,7 +17,6 @@ function remember(key, go) {
   updateDock();
 }
 
-
 function goBack() {
   visited.pop();
   const v = visited.pop();
@@ -30,7 +30,6 @@ function goBack() {
   updateDock();
 }
 
-
 function updateDock() {
   byId("bk").disabled =
     visited.length < 2 && byId("pane").classList.contains("shut");
@@ -41,13 +40,12 @@ const notSeenYet = (s) =>
   !travelled.includes(s) && !(homeStar && homeStar.list.includes(s));
 const startStar = () =>
   currentArtist() || (homeStar && homeStar.list[0]) || null;
-
 function moreLike() {
-  const c = startStar();
+  let c = startStar();
   if (!c) {
     return surprise();
   }
-  let l = similarArtists(
+  const l = similarArtists(
     [[c, 1]],
     60,
     (artist) => notSeenYet(artist) && artist.fame >= 26,
@@ -58,6 +56,7 @@ function moreLike() {
     different();
   }
 }
+
 
 function different() {
   let c = startStar();
@@ -80,8 +79,8 @@ function different() {
   if (!o.length) {
     return surprise();
   }
-  const i = o[Math.floor(Math.random() * o.length)][1];
-  let b = artistsByGenre[i]
+  let i = o[Math.floor(Math.random() * o.length)][1];
+  const b = artistsByGenre[i]
     .filter(
       (artist) =>
         notSeenYet(artist) && artist.fame >= 40 && artist.sec.includes(c.g),
@@ -94,6 +93,7 @@ function different() {
     surprise();
   }
 }
+
 function surprise() {
   const l = artistsByGenre[Math.floor(Math.random() * genres.length)]
     .filter(notSeenYet)
@@ -137,7 +137,7 @@ function showBrowse() {
                 .slice(0, 40)
                 .reduce((t, artist) => t + artist.fame, 0),
           );
-        let i = element("i");
+        const i = element("i");
         i.style.background = armColors[k];
         return element(
           "details",
@@ -184,6 +184,7 @@ function showBrowse() {
   );
 }
 
+
 let currentPlace = -2;
 let placeTimer = 0;
 
@@ -211,12 +212,13 @@ function updatePlace(dt) {
     b < 0 ? "Whole galaxy" : arms[genres[b].a] + " › " + genres[b].n;
 }
 
+
 const hintCount = () => {
   return recall("galaxy-hints", 0);
 };
 
 function countHint() {
-  const n = hintCount() + 1;
+  let n = hintCount() + 1;
   store("galaxy-hints", n);
   if (n > 2) {
     byId("hint").hidden = true;

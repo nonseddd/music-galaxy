@@ -8,8 +8,6 @@ const player = {
     note: '',
 };
 let songCache = new Map();
-
-player.a.volume = 0.75;
 const loadJsonp = u =>
     new Promise((ok, no) => {
         let n = 'it' + Math.random().toString(36).slice(2);
@@ -35,6 +33,7 @@ const loadJsonp = u =>
         };
         document.head.append(c);
     });
+
 async function findSongs(s) {
     if (songCache.has(s)) {
         return songCache.get(s);
@@ -120,6 +119,40 @@ for (const e of ['play', 'pause', 'ended']) {
     });
 }
 
+const savedVolume = () => {
+    return recall('galaxy-volume', 85);
+};
+
+let volume = savedVolume();
+let loudest = volume || 85;
+function setVolume(v) {
+    volume = v;
+    if (v) {
+        loudest = v;
+    }
+    player.a.volume = (v / 100) ** 2;
+    byId('vr').value = v;
+    byId('vr').style.setProperty('--v', v + '%');
+    byId('vol').classList.toggle('quiet', !v);
+    byId('vm').setAttribute('aria-label', v ? 'Mute' : 'Unmute');
+    byId('vm').setAttribute('aria-pressed', !v);
+}
+
+const saveVolume = () => {
+    store('galaxy-volume', volume);
+};
+
+byId('vr').oninput = () => setVolume(+byId('vr').value);
+byId('vr').onchange = saveVolume;
+byId('vm').onclick = () => {
+    setVolume(volume ? 0 : loudest);
+    saveVolume();
+};
+setVolume(volume);
+
+if (Math.abs(player.a.volume - (volume / 100) ** 2) > 0.01) {
+    byId('vol').hidden = true;
+}
 const togglePlay = artist => {
     if (!artist) {
         return;
@@ -133,6 +166,7 @@ const togglePlay = artist => {
         playSong(artist);
     }
 };
+
 function updatePlayer() {
     const c = currentArtist();
     const b = byId('pl');
@@ -146,7 +180,7 @@ function updatePlayer() {
         return;
     }
     const artist = x.star;
-    const isPlaying = player.s === artist;
+    let isPlaying = player.s === artist;
     x.replaceChildren(
         element(
             'div',
@@ -239,9 +273,10 @@ function updatePlayer() {
 }
 
 const listenBox = s => {
-    let section = element('section', {
+    const section = element('section', {
         id: 'lb',
     });
     section.star = s;
     return section;
 };
+
