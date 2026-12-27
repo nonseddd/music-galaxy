@@ -1,0 +1,19 @@
+# Music galaxy
+
+A map of about 100,000 artists. Every artist is a star, every genre is a cluster, and the big genres are the arms.
+Type an artist you like and you land on their star, with similar music around it.
+
+If you have a [ListenBrainz](https://listenbrainz.org) account, type your username to see where your listening puts you.
+You can compare your star with a friend's and save a picture of it. Last.fm and Spotify users can
+[import their history](https://listenbrainz.org/settings/import/) first.
+
+## Running it
+
+Open `index.html`. There is nothing to install or build.
+
+## Data
+
+- Artists, genres and sound scores come from public Spotify datasets from 2021, so newer artists are placed by hand.
+- Listening history comes from ListenBrainz.
+- Song previews come from the iTunes Search API, courtesy of iTunes.
+- Genre summaries come from Wikipedia.

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Music galaxy</title>
+    <meta
+      name="description"
+      content="An interactive galaxy of music. Over 100,000 artists are stars, grouped by genre. Find your star and discover what is nearby."
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Michroma&family=Saira:wght@400;500;600&display=swap"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <canvas id="gl"></canvas
+    ><canvas
+      id="ui"
+      tabindex="0"
+      aria-label="Galaxy map of artists. Drag to move, scroll to zoom. Use the search box to find any artist."
+    ></canvas>
+    <section id="intro">
+      <div>
+        <h1>Find your place in the music galaxy</h1>
+        <p id="lede">Every star is an artist. Type one you love to start there, and find what’s nearby.</p>
+      </div>
+      <div>
+        <form id="s" class="start">
+          <div class="find">
+            <div id="fh"></div>
+            <input
+              id="first"
+              aria-label="An artist you love"
+              placeholder="An artist you love"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+          <button class="go" id="fly" disabled>Loading stars…</button>
+        </form>
+        <p class="sm mut" id="note" role="status"></p>
+        <p class="alt">
+          <button id="look">Just look around</button><button id="hist">Use my listening history</button>
+        </p>
+        <form id="f" class="start" hidden>
+          <input
+            id="user"
+            aria-label="ListenBrainz username"
+            placeholder="ListenBrainz username"
+            autocomplete="off"
+            spellcheck="false"
+          /><button class="go">Find my star</button>
+        </form>
+        <p class="sm mut" id="tip" hidden>
+          Use Last.fm or Spotify?
+          <a href="https://listenbrainz.org/settings/import/" target="_blank" rel="noopener"
+            >Import your history to ListenBrainz</a
+          >, free.
+        </p>
+      </div>
+    </section>
+
+    <div id="hud" class="off">
+      <div id="top">
+        <div class="find">
+          <input
+            id="q"
+            type="search"
+            placeholder="Find an artist or genre"
+            aria-label="Find an artist or genre"
+            autocomplete="off"
+          />
+          <div id="hits"></div>
+        </div>
+        <button id="br">Browse</button><button id="me">My star</button><button id="vs">Compare</button>
+      </div>
+      <button id="where" title="Where you are. Click for its story">Whole galaxy</button>
+      <div id="ctl">
+        <button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button
+        ><button id="all">Zoom all the way out</button>
+      </div>
+      <div id="dock">
+        <p id="hint">Click a star to meet an artist, or travel with these buttons.</p>
+        <div>
+          <button id="bk" disabled>Back</button><button id="pl" disabled>Play a song</button
+          ><button id="ml">More like this</button><button id="sd">Something different</button>
+        </div>
+      </div>
+      <button id="open">Open menu</button>
+      <aside id="pane" class="shut" aria-live="polite">
+        <button id="x" aria-label="Close">×</button>
+        <div id="body"></div>
+      </aside>
+    </div>
+    <div class="bar" id="b1"></div>
+    <div class="bar" id="b2"></div>
+    <div id="cap"></div>
+    <script src="config.js"></script>
+    <script src="js/helpers.js"></script>
+    <script src="js/camera.js"></script>
+    <script src="js/scene.js"></script>
+    <script src="js/overlay.js"></script>
+    <script src="js/taste.js"></script>
+    <script src="js/lookup.js"></script>
+    <script src="js/player.js"></script>
+    <script src="js/travel.js"></script>
+    <script src="js/panels.js"></script>
+    <script src="js/compare.js"></script>
+    <script src="js/share.js"></script>
+    <script src="js/controls.js"></script>
+    <script src="js/main.js"></script>
+  </body>
+</html>

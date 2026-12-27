@@ -1,0 +1,665 @@
+function hideIntro() {
+    started = true;
+    byId("intro").classList.add("off");
+    byId("note").textContent = "";
+}
+async function flyToMyStar() {
+    hideIntro();
+    const genre = genres[homeStar.g];
+    if (
+        !(await flyTo(
+            {
+                ...homeView(),
+                t: 0.85,
+            },
+            3.6,
+            [
+                [0, ""],
+                [0.35, artists.length.toLocaleString() + " artists"],
+            ],
+        ))
+    ) {
+        return showControls();
+    }
+    const x = worldX(homeStar);
+    const y = worldY(homeStar);
+    if (
+        !(await flyTo(
+            {
+                x: x * 0.86,
+                y: y * 0.86,
+                l: Math.log(620),
+                t: 0.98,
+                w: camera.w + 0.28,
+            },
+            3.2,
+            [[0, "The " + arms[genre.a] + " arm"]],
+        ))
+    ) {
+        return showControls();
+    }
+    if (
+        !(await flyTo(
+            {
+                on: homeStar,
+                l: Math.log(88),
+                t: 0.42,
+                w: camera.w + 0.1,
+            },
+            4,
+            [
+                [0, genre.n],
+                [0.62, "You are here"],
+            ],
+        ))
+    ) {
+        return showControls();
+    }
+    showControls();
+    showMyStar();
+}
+
+const showControls = () => byId("hud").classList.remove("off");
+async function findListener(u, first) {
+    u = u.trim();
+    if (lightSpeed.on) {
+        return "";
+    }
+    if (!u) {
+        return "Type a ListenBrainz username first.";
+    }
+    if (!artists.length) {
+        return "The stars are still loading.";
+    }
+    const old = listener;
+    const oldI = listener.i;
+    stopFlight();
+    closePanel();
+    byId("hud").classList.add("off");
+    if (first) {
+        hideIntro();
+    }
+    lightSpeed.on = true;
+    document.body.classList.add("cine");
+    showStatus("Engaging light speed");
+    let bad = "";
+    const work = async () => {
+        let m = await lookup(u);
+        listener = m;
+        applySkips();
+        selectSet(0);
+    };
+    const [a] = await Promise.allSettled([work(), wait(reducedMotion ? 0 : 3000)]);
+    if (a.status === "rejected") {
+        listener = old;
+        selectSet(oldI);
+        bad = a.reason?.message || "Something went wrong. Try again.";
+    }
+    lightSpeed.on = false;
+    document.body.classList.remove("cine");
+    if (reducedMotion) {
+        lightSpeed.v = 0;
+    }
+    if (bad) {
+        if (first) {
+            started = false;
+            byId("intro").classList.remove("off");
+            showStatus(bad);
+        } else {
+            showControls();
+        }
+        return bad;
+    }
+    friend = null;
+    store("galaxy-user", listener.user);
+    lightSpeed.f = reducedMotion ? 0 : 1;
+    if (first) {
+        flyToMyStar();
+    } else {
+        const genre = genres[homeStar.g];
+        camera.x = worldX(homeStar);
+        camera.y = worldY(homeStar);
+        camera.l = Math.log(1500);
+        camera.t = 1.05;
+        await flyTo(
+            {
+                on: homeStar,
+                l: Math.log(88),
+                t: 0.42,
+                w: camera.w + 0.35,
+            },
+            3.4,
+            [
+                [0, genre.n],
+                [0.5, "You are here"],
+            ],
+        );
+        showControls();
+        showMyStar();
+    }
+    return "";
+}
+
+const lastUser = () => {
+    return recall("galaxy-user", "");
+};
+function usernameForm(msg = "") {
+    const input = element("input", {
+        id: "who",
+        placeholder: "ListenBrainz username",
+        autocomplete: "off",
+        spellcheck: false,
+        value: listener.user || lastUser(),
+    });
+    const n = element("p", {
+        className: "sm mut",
+        style: "margin-top:8px",
+        textContent: msg,
+    });
+    input.setAttribute("aria-label", "ListenBrainz username");
+    n.setAttribute("role", "status");
+    const form = element(
+        "form",
+        {
+            className: "who",
+        },
+        input,
+        element("button", {
+            className: "go",
+            textContent: "Find my star",
+        }),
+    );
+    form.onsubmit = async (event) => {
+        event.preventDefault();
+        const v = input.value;
+        let b = await findListener(v);
+        if (b) {
+            if (n.isConnected && !byId("pane").classList.contains("shut")) {
+                n.textContent = b;
+            } else {
+                showMyStar(b);
+                const w = byId("who");
+                if (w) {
+                    w.value = v;
+                }
+            }
+        }
+    };
+    return [form, n];
+}
+
+async function startAtArtist(artist) {
+    if (lightSpeed.on) {
+        return;
+    }
+    useSavedPicks();
+    hideIntro();
+    lightSpeed.on = true;
+    document.body.classList.add("cine");
+    byId("cap").textContent = "Heading for " + artist.name;
+    await wait(reducedMotion ? 0 : 1700);
+    lightSpeed.on = false;
+    document.body.classList.remove("cine");
+    if (reducedMotion) {
+        lightSpeed.v = 0;
+    } else {
+        lightSpeed.f = 0.8;
+    }
+    camera.x = worldX(artist);
+    camera.y = worldY(artist);
+    camera.l = Math.log(900);
+    camera.t = 0.95;
+    showControls();
+    showArtist(artist);
+    flyTo(
+        {
+            on: artist,
+            l: Math.log(48),
+        },
+        3,
+    );
+}
+
+const firstHits = () => {
+    const q = normalize(byId("first").value);
+    return q
+        ? artists
+              .filter((s) => s.s.includes(q))
+              .sort(
+                  (artist, other) => (other.s === q) - (artist.s === q) || other.s.startsWith(q) - artist.s.startsWith(q) || other.fame - artist.fame,
+              )
+              .slice(0, 5)
+        : [];
+};
+
+byId("first").oninput = () => {
+    showStatus("");
+    byId("fh").replaceChildren(
+        ...firstHits().map((artist) =>
+            element(
+                "button",
+                {
+                    type: "button",
+                    onclick: () => startAtArtist(artist),
+                },
+                artist.name,
+                element("span", {
+                    textContent: genres[artist.g].n,
+                }),
+            ),
+        ),
+    );
+};
+
+byId("s").onsubmit = (event) => {
+    event.preventDefault();
+    if (!artists.length) {
+        return;
+    }
+    if (!byId("first").value.trim()) {
+        return showStatus("Type an artist first, or just look around.");
+    }
+    const h = firstHits();
+    if (h[0]) {
+        startAtArtist(h[0]);
+    } else {
+        showStatus("That artist isn’t in the galaxy yet. Try another.");
+    }
+};
+
+
+byId("hist").onclick = () => {
+    byId("f").hidden = byId("tip").hidden = false;
+    byId("hist").hidden = true;
+    byId("user").focus();
+};
+byId("f").onsubmit = async (event) => {
+    event.preventDefault();
+    showStatus("");
+    const b = await findListener(byId("user").value, true);
+    if (b) {
+        byId("note").textContent = b;
+    }
+};
+function useSavedPicks() {
+    friend = null;
+    updateCompareButton();
+    const p = recall("galaxy-picks", []);
+    listener = {
+        user: "",
+        mine: true,
+        sets: [makeSet("My picks", p)],
+        i: 0,
+    };
+    selectSet(0);
+}
+
+
+byId("look").onclick = async () => {
+    if (!artists.length) {
+        return;
+    }
+    useSavedPicks();
+    hideIntro();
+    await flyTo(homeView(), 3.6, [
+        [0, ""],
+        [0.4, artists.length.toLocaleString() + " artists"],
+    ]);
+    showControls();
+};
+
+byId("me").onclick = () => {
+    if (homeStar) {
+        flyTo(
+            {
+                on: homeStar,
+                l: Math.log(88),
+            },
+            2.6,
+        );
+    }
+    currentTrip = null;
+    showMyStar();
+};
+
+byId("all").onclick = () => {
+    closePanel();
+    flyTo(homeView(), 2.4);
+};
+
+byId("br").onclick = showBrowse;
+byId("vs").onclick = showCompare;
+byId("where").onclick = () => (currentPlace < 0 ? showBrowse() : showGenre(currentPlace));
+byId("bk").onclick = goBack;
+byId("pl").onclick = () => togglePlay(currentArtist());
+byId("ml").onclick = () => {
+    countHint();
+    moreLike();
+};
+
+byId("sd").onclick = () => {
+    countHint();
+    different();
+};
+
+byId("x").onclick = closePanel;
+
+byId("open").onclick = () => {
+    if (byId("body").childElementCount) {
+        byId("pane").classList.remove("shut");
+        document.body.classList.add("up");
+        shiftView();
+    } else {
+        showBrowse();
+    }
+};
+let maxZoom = Math.log(2700);
+const minZoom = () => Math.log(Math.max(11, 125 - Math.hypot(camera.x, camera.y) * 0.6));
+
+// TODO clean this up
+function zoomBy(k, px = viewWidth / 2, py = viewHeight / 2) {
+    stopFlight();
+    let a = unproject(px, py);
+    camera.l = Math.max(minZoom(), Math.min(maxZoom, camera.l + k));
+    camera.t += (tiltForZoom(camera.l) - camera.t) * Math.min(1, Math.abs(k) * 1.6);
+    updateCamera();
+    const b = unproject(px, py);
+    if (a && b) {
+        camera.x += a[0] - b[0];
+        camera.y += a[1] - b[1];
+    }
+    keepInBounds();
+}
+
+
+const keepInBounds = () => {
+    let r = Math.hypot(camera.x, camera.y);
+    if (r > galaxyRadius * 1.05) {
+        camera.x *= (galaxyRadius * 1.05) / r;
+        camera.y *= (galaxyRadius * 1.05) / r;
+    }
+};
+byId("zi").onclick = () =>
+    flyTo(
+        {
+            l: Math.max(minZoom(), camera.l - 0.7),
+        },
+        0.5,
+    );
+byId("zo").onclick = () =>
+    flyTo(
+        {
+            l: Math.min(maxZoom, camera.l + 0.7),
+        },
+        0.5,
+    );
+
+const overlay = byId("ui");
+const pointers = new Map();
+let dragDistance = 0;
+let pinchDistance = 0;
+
+const starNear = (x, y, R) => {
+    let b = null;
+    let m = R * R;
+    for (const [i] of visibleGenres) {
+        for (const artist of artistsByGenre[i]) {
+            const p = projectStar(artist);
+            if (!p) {
+                continue;
+            }
+            const d = (p[0] - x) ** 2 + (p[1] - y) ** 2 - (p[2] * 1.1) ** 2 * 0.5;
+            if (d < m) {
+                m = d;
+                b = artist;
+            }
+        }
+    }
+    return b;
+};
+
+
+const labelAt = (x, y) => {
+    for (const [k, v] of shownLabels) {
+        if (k[0] !== "g" && k[0] !== "s" && k[0] !== "m") {
+            continue;
+        }
+        const w = v[0].length * v[3] * 0.33 + 6;
+        if (Math.abs(x - v[1]) < w && Math.abs(y - v[2]) < v[3]) {
+            return k;
+        }
+    }
+    return null;
+};
+
+overlay.onpointerdown = (event) => {
+    if (lightSpeed.on) {
+        return;
+    }
+    overlay.setPointerCapture(event.pointerId);
+    isDragging = true;
+    pointers.set(event.pointerId, [event.clientX, event.clientY]);
+    if (pointers.size === 1) {
+        dragDistance = 0;
+    }
+    if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        pinchDistance = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        dragDistance = 99;
+    }
+    byId("hits").replaceChildren();
+    if (started && currentFlight && byId("hud").classList.contains("off")) {
+        stopFlight();
+    }
+};
+
+let pointerAt = null;
+overlay.onpointermove = (event) => {
+    if (!started) {
+        return;
+    }
+    const p = pointers.get(event.pointerId);
+    if (!p) {
+        if (event.pointerType === "mouse") {
+            pointerAt = [event.clientX, event.clientY];
+        }
+        return;
+    }
+    const n = [event.clientX, event.clientY];
+    dragDistance += Math.hypot(n[0] - p[0], n[1] - p[1]);
+    pointers.set(event.pointerId, n);
+    if (dragDistance < 5) {
+        return;
+    }
+    stopFlight();
+    pointerAt = null;
+    hoveredArtist = null;
+    if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        let d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        if (pinchDistance) {
+            zoomBy(Math.log(pinchDistance / d), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+        }
+        pinchDistance = d;
+    } else {
+        const a = unproject(...p);
+        const b = unproject(...n);
+        if (a && b) {
+            const dx = a[0] - b[0];
+            let dy = a[1] - b[1];
+            const c = Math.min(1, (cameraDistance * 0.3) / (Math.hypot(dx, dy) || 1));
+            camera.x += dx * c;
+            camera.y += dy * c;
+            keepInBounds();
+        }
+    }
+};
+
+overlay.onpointerup = (event) => {
+    pointers.delete(event.pointerId);
+    isDragging = pointers.size > 0;
+    if (!started || dragDistance >= 6) {
+        return;
+    }
+    let x = event.clientX;
+    const y = event.clientY;
+    const k = labelAt(x, y);
+    if (k && k[0] === "g") {
+        return showGenre(genres.findIndex((q) => "g" + q.n === k));
+    }
+    if (k && k[0] === "m") {
+        const [a, b] = k.slice(1).split("_");
+        return showScene(+a, +b);
+    }
+    if (k && k[0] === "s") {
+        const artist = artists[+k.slice(1)];
+        if (artist) {
+            return showArtist(artist);
+        }
+    }
+    if (camera.l < 6) {
+        const artist = starNear(x, y, event.pointerType === "mouse" ? 14 : 24);
+        if (artist) {
+            return showArtist(artist);
+        }
+    }
+    let w = unproject(x, y);
+    if (!w) {
+        return;
+    }
+    let b = -1;
+    let m = 1e9;
+    genres.forEach((q, i) => {
+        const d = Math.hypot(q.x - w[0], q.y - w[1]) / q.r;
+        if (d < m) {
+            m = d;
+            b = i;
+        }
+    });
+    if (camera.l >= 6 && m < 1.4) {
+        showGenre(b);
+    }
+};
+overlay.onpointercancel = (event) => {
+    pointers.delete(event.pointerId);
+    isDragging = pointers.size > 0;
+};
+overlay.onpointerleave = () => {
+    pointerAt = null;
+    hoveredArtist = null;
+};
+
+overlay.addEventListener(
+    "wheel",
+    (event) => {
+        event.preventDefault();
+        if (started && !lightSpeed.on) {
+            zoomBy(Math.max(-0.5, Math.min(0.5, event.deltaY * (event.ctrlKey ? 0.01 : 0.0016))), event.clientX, event.clientY);
+        }
+    },
+    {
+        passive: false,
+    },
+);
+
+overlay.onkeydown = (event) => {
+    if (lightSpeed.on) {
+        return;
+    }
+    const s = cameraDistance * 0.12;
+    const k = {
+        ArrowLeft: [-s, 0],
+        ArrowRight: [s, 0],
+        ArrowUp: [0, s],
+        ArrowDown: [0, -s],
+    }[event.key];
+    if (k) {
+        stopFlight();
+        camera.x += k[0] * cosTurn - k[1] * sinTurn;
+        camera.y += k[0] * sinTurn + k[1] * cosTurn;
+        keepInBounds();
+        event.preventDefault();
+    } else if (event.key === "+" || event.key === "=") {
+        zoomBy(-0.3);
+    } else if (event.key === "-") {
+        zoomBy(0.3);
+    }
+};
+
+addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+        byId("hits").replaceChildren();
+        if (started) {
+            closePanel();
+        }
+    }
+});
+const searchAll = () => {
+    let q = normalize(byId("q").value);
+    if (!q) {
+        return [];
+    }
+    const gs = genres
+        .map((x, i) => [x.n, arms[x.a] + " genre", () => showGenre(i), normalize(x.n)])
+        .filter((x) => x[3].includes(q))
+        .slice(0, 3);
+    const sc = [];
+    for (let i = 0; i < genres.length && sc.length < 3; i++) {
+        genres[i].m.forEach((m, k) => {
+            if (sc.length < 3 && m.includes(q) && !gs.some((x) => normalize(x[0]) === m)) {
+                sc.push([capitalize(m), "in " + genres[i].n, () => showScene(i, k)]);
+            }
+        });
+    }
+    return [
+        ...gs,
+        ...sc,
+        ...artists
+            .filter((s) => s.s.includes(q))
+            .sort((artist, other) => (other.s === q) - (artist.s === q) || other.s.startsWith(q) - artist.s.startsWith(q) || other.fame - artist.fame)
+            .slice(0, 7)
+            .map((artist) => [artist.name, genres[artist.g].n, () => showArtist(artist)]),
+    ];
+};
+
+const openResult = (r) => {
+    byId("q").value = "";
+    byId("hits").replaceChildren();
+    r[2]();
+};
+
+byId("q").oninput = () => {
+    let r = searchAll();
+    byId("hits").replaceChildren(
+        ...r.map((x) =>
+            element(
+                "button",
+                {
+                    onclick: () => openResult(x),
+                },
+                x[0],
+                element("span", {
+                    textContent: x[1],
+                }),
+            ),
+        ),
+        ...(!r.length && byId("q").value.trim()
+            ? [
+                  element("p", {
+                      className: "sm",
+                      style: "padding:12px",
+                      textContent: "Not in the galaxy yet.",
+                  }),
+              ]
+            : []),
+    );
+};
+
+byId("q").onkeydown = (event) => {
+    if (event.key === "Enter") {
+        let r = searchAll();
+        if (r[0]) {
+            openResult(r[0]);
+        }
+    }
+};
