@@ -291,7 +291,7 @@ function usePlainPlayer() {
 
 // iphones kill the audio when you leave the page and sometimes it never comes back
 document.addEventListener('visibilitychange', () => {
-    if (!document.hidden || !touch || ears.through !== player.a) {
+    if (!document.hidden || ears.through !== player.a || !touch) {
         return;
     }
     player.want = player.on = false;
