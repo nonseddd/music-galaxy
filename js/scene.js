@@ -3,7 +3,7 @@ const gl = byId("gl").getContext("webgl", {
 	alpha: false,
 });
 
-let vertexHeader = `
+const vertexHeader = `
   precision highp float;
   uniform vec4 C;
   uniform vec4 R;
@@ -36,7 +36,6 @@ const noiseShader = `
     return s;
   }
 `;
-
 function createProgram(v, f) {
 	let p = gl.createProgram();
 	[
@@ -52,9 +51,9 @@ function createProgram(v, f) {
 		gl.attachShader(p, o);
 	});
 	gl.linkProgram(p);
-	const u = {};
+	let u = {};
 	for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) {
-		let a = gl.getActiveUniform(p, i).name;
+		const a = gl.getActiveUniform(p, i).name;
 		u[a] = gl.getUniformLocation(p, a);
 	}
 	return {
@@ -62,7 +61,6 @@ function createProgram(v, f) {
 		u,
 	};
 }
-
 
 const createBuffer = (d, t = gl.STATIC_DRAW) => {
 	let b = gl.createBuffer();
@@ -79,7 +77,7 @@ function bindAttributes(p, b, l) {
 	const n = l.reduce((a, x) => a + x[1], 0) * 4;
 	let o = 0;
 	for (const [k, c] of l) {
-		const i = gl.getAttribLocation(p.p, k);
+		let i = gl.getAttribLocation(p.p, k);
 		if (i >= 0) {
 			gl.enableVertexAttribArray(i);
 			gl.vertexAttribPointer(i, c, gl.FLOAT, false, n, o);
@@ -92,7 +90,6 @@ let warpProgram;
 let starProgram;
 let cloudProgram;
 let pulsarProgram;
-let fieldProgram;
 let blitProgram;
 let skyProgram;
 let starBuffer;
@@ -100,10 +97,6 @@ let dustBuffer;
 let quadBuffer;
 let skyBuffer;
 let flowBuffer;
-let loopBuffer;
-let sparkBuffer;
-let loopCount = 0;
-let sparkCount = 0;
 let cloudTexture;
 let pulsarTarget;
 let pulsarTexture;
@@ -121,15 +114,13 @@ const starLayout = [
 	["q", 4],
 	["c", 3],
 ];
-
 function setupWebGL() {
 	starProgram = createProgram(
 		vertexHeader +
 			`
   attribute vec4 p,q;
   attribute vec3 c;
-  uniform float T,Z,K,F,E,N;
-  uniform vec4 U,A;
+  uniform float T,Z,K,F,E;
   varying vec4 v;
   varying float g;
   void main(){
@@ -141,9 +132,7 @@ function setupWebGL() {
     float s=q.z*(1.+fl*1.6)*Z/w*2.6,lo=K*(1.25+q.z*.5);
     g=smoothstep(8.,26.,s);
     gl_PointSize=min(max(s,lo),120.*K);
-    vec4 k=(vec4(length(w2))-U)/(80.+U*.05);
-    float wave=dot(exp(-k*k),A);
-    v=vec4(c,q.w*(.82+.18*sin(T*(1.+h*2.)+h*90.)+fl*1.5+wave+N)*clamp(s/lo*.8+E,0.,1.));
+    v=vec4(c,q.w*(.82+.18*sin(T*(1.+h*2.)+h*90.)+fl*1.5)*clamp(s/lo*.8+E,0.,1.));
   }
 `,
 		`
@@ -175,7 +164,7 @@ function setupWebGL() {
 		`
   precision highp float;
   uniform sampler2D X;
-  uniform float A,T,L,H,E,W;
+  uniform float A,T,L;
   uniform vec3 G;
   varying vec2 t,m;
   ${noiseShader}
@@ -195,8 +184,7 @@ function setupWebGL() {
     b=mix(b,lum*hue*vec3(1.9,1.35,2.1),.3+.32*L);
     vec3 c=b*d*1.5+b.brg*pow(fine,3.)*.8*smoothstep(.5,.85,big);
     if(L>0.)c*=1.+L*(fb(p*.17+w*6.+T*.03)-.5)*1.3;
-    float q=r*.0032;
-    c+=G*d*(exp(-q*1.7)*(.1+.4*H)+pow(abs(cos(atan(m.y,m.x)-W)),40.)*exp(-q*1.1)*(.14+.3*E)*smoothstep(50.,230.,r));
+    c=c*mix(.22,1.,smoothstep(30.,200.,r))+G*d*exp(-r*.011)*.2;
     gl_FragColor=vec4((1.-exp(-c*A*1.15)),1.);
   }
 `,
@@ -240,10 +228,10 @@ function setupWebGL() {
 		`
   precision highp float;
   varying vec2 n;
-  uniform vec4 R;
+  uniform vec4 R,U,A;
   uniform vec3 C,M,G;
   uniform vec2 O;
-  uniform float T,Y,H,E,A,S;
+  uniform float T,Y,H,E;
   ${noiseShader}
   float h3(vec3 p){
     p=fract(p*.1031);
@@ -257,101 +245,41 @@ function setupWebGL() {
     return mix(mix(mix(h3(i),h3(i+e.xyy),f.x),mix(h3(i+e.yxy),h3(i+e.xxy),f.x),f.y),mix(mix(h3(i+e.yyx),h3(i+e.xyx),f.x),mix(h3(i+e.yxx),h3(i+1.),f.x),f.y),f.z);
   }
   void main(){
-    vec3 up=vec3(0.,R.y,R.x),v=normalize(vec3((n.x-O.x)*R.z,0.,0.)+up*(n.y-O.y)*R.w+vec3(0.,R.x,-R.y)),p=C,W=vec3(1.),I=pow(G,vec3(1.45));
+    vec3 up=vec3(0.,R.y,R.x),v=normalize(vec3((n.x-O.x)*R.z,0.,0.)+up*(n.y-O.y)*R.w+vec3(0.,R.x,-R.y)),p=C,W=vec3(1.),I=pow(G,vec3(1.3));
     float b=dot(p,v),c2=max(0.,dot(p,p)-b*b),d=b<0.?sqrt(c2):length(p);
     if(d>16.){
       gl_FragColor=vec4(0.);
       return;
     }
-    float rad=.9+.07*H,ts=1e9,a=.8*smoothstep(9.,1.2,d),e=max(0.,d-rad);
-    vec3 col=vec3(0.),near=p-v*b;
+    float rad=1.+.12*H,ts=1e9,a=.5*smoothstep(7.,1.,d),e=max(0.,d-rad);
+    vec3 col=mix(I,W,.2*exp(-e*2.5))*exp(-e*(2.1-.8*H))*(1.05+.9*H)+I*exp(-e*.6)*(.22+.5*H);
     if(c2<rad*rad&&b<0.){
       ts=-b-sqrt(rad*rad-c2);
       vec3 q=(p+v*ts)/rad;
-      float f=max(0.,dot(q,-v)),k=n3(q*4.+T*.3)*.55+n3(q*10.-T*.6)*.45,pole=pow(abs(dot(q,M)),14.);
-      col=mix(mix(I,W,.6)*2.,mix(I,W,.72)*4.,smoothstep(.05,.9,f+(k-.5)*.8*f))*(1.+.35*H)+W*pole*3.*f;
+      float f=max(0.,dot(q,-v)),k=n3(q*3.+T*.12);
+      col=mix(I,W,.14+.5*pow(f,1.4))*(1.5+.95*f+.5*(k-.5)*f+1.3*H);
       a=1.;
     }
-    else col+=mix(mix(I,W,.6),I,smoothstep(0.,.55,e))*exp(-e*3.1)*(2.+.75*H);
-    col+=I*((.42+.3*H+.2*E)/(1.+e*e*1.7)+.1*exp(-e*.36)*(1.+E+1.1*H));
-    float sx=abs(near.x),sy=abs(dot(near,up));
-    col+=mix(I,W,.45)*(exp(-sy*17.-sx*.62)+exp(-sx*17.-sy*.95)*.7)*(.42+.65*H)*step(b,0.);
     float t0=-p.z/v.z;
     if(t0>0.&&t0<ts){
       vec3 m=p+v*t0;
-      float r=length(m.xy),g=atan(m.y,m.x)+Y+2.1*log(r+.2)-T*.14;
-      float w=n3(vec3(cos(g)*2.6,sin(g)*2.6,r*1.15-T*.35))*.58+n3(vec3(cos(g)*6.,sin(g)*6.,r*2.8-T*.7))*.42;
-      w=smoothstep(.34,.8,w);
-      float rim=smoothstep(1.1,2.4,r)*exp(-r*.24)*smoothstep(15.,9.,r),band=.6+.4*sin(r*3.1-T*1.1);
-      float shock=exp(-pow((r-1.2-A*10.)/(.3+A*1.1),2.))*exp(-A*1.7)*S;
-      vec3 z=mix(mix(mix(I,W,.55),I,smoothstep(1.,3.2,r)),G*G*vec3(.9,.7,1.)+vec3(.05,.03,.12),smoothstep(3.6,10.,r));
-      float l=rim*(w*band*(1.2+.45*E+.2*H)+.06);
-      col+=z*l*1.3+mix(I,W,.35)*shock*rim*2.1;
-      a=max(a,min(.86,l*.9));
+      float r=length(m.xy),g=atan(m.y,m.x)+Y+2.1*log(r+.2)-T*.05;
+      float w=n3(vec3(cos(g)*2.4,sin(g)*2.4,r*.9-T*.1))*.7+n3(vec3(cos(g)*5.,sin(g)*5.,r*2.2-T*.16))*.3;
+      w=smoothstep(.3,.85,w);
+      float rim=smoothstep(1.2,2.8,r)*exp(-r*.3)*smoothstep(13.,7.,r);
+      vec4 k=(vec4(r)-U)/(.45+U*.07);
+      float l=rim*(w*.95+.05+dot(exp(-k*k),A)*.7);
+      col+=mix(mix(I,W,.15),I*.35+vec3(.17,.25,.46),smoothstep(1.8,6.5,r))*l*1.2;
+      a=max(a,min(.5,l*.5));
     }
-    float bm=dot(v,M),dn=max(1.-bm*bm,.015),pm=dot(p,M),q=(pm-bm*b)/dn,t=bm*q-b,L=length(p+v*t-M*q),z=abs(q);
+    float bm=dot(v,M),dn=max(1.-bm*bm,.02),pm=dot(p,M),q=(pm-bm*b)/dn,t=bm*q-b,L=length(p+v*t-M*q),z=abs(q);
     if(t>0.&&t<ts){
-      float w=.13+z*(.07+.025*E),k=exp(-L*L/(w*w)),core=exp(-L*L/(w*w*.1)),st=.7+.3*n3(vec3(z*1.1-T*5.,L/w*2.,sign(q)*7.));
-      float f=exp(-z/(4.8+3.8*E+1.8*H))*smoothstep(.45,1.3,z)*smoothstep(16.,9.,z),x=min(2.2,1./sqrt(dn)),shot=exp(-pow((z-.8-A*17.)/(.8+A*2.),2.))*exp(-A*1.5)*S;
-      col+=(I*k*.95+mix(I,W,.75)*core*.95)*st*f*x*(.85+.5*E+.35*H)+mix(I,W,.45)*k*shot*1.35*smoothstep(16.,10.,z);
+      float w=.2+z*.075,k=exp(-L*L/(w*w));
+      col+=mix(I,W,.25)*k*exp(-z/6.)*smoothstep(.5,1.6,z)*smoothstep(15.5,7.,z)*min(1.6,1./sqrt(dn))*(.8+.25*E);
     }
-    float face=abs(dot(M,normalize(p)));
-    col+=mix(I,W,.4)*pow(face,70.)*(1.*exp(-d*.5)+.3*exp(-d*.18));
-    col=1.-exp(-col*1.15);
-    float ed=1.-smoothstep(10.5,16.,d);
+    col=1.-exp(-col*1.1);
+    float ed=1.-smoothstep(9.,15.,d);
     gl_FragColor=vec4(col*ed,a*ed);
-  }
-`,
-	);
-	fieldProgram = createProgram(
-		vertexHeader +
-			`
-  attribute vec4 f;
-  attribute vec2 h;
-  uniform float W,T,J,Z,K,Q,H,E,A,S,F;
-  uniform vec3 I;
-  uniform vec2 D;
-  varying float v,a;
-  vec3 loop(float t){
-    float u=.3+t*2.5416,n=sin(u),r=f.x*n*n*J,c=cos(.78),s=sin(.78);
-    vec3 p=vec3(r*n*cos(f.y),r*n*sin(f.y),r*cos(u));
-    p=vec3(p.x*c+p.z*s,p.y,p.z*c-p.x*s);
-    c=cos(W);
-    s=sin(W);
-    return vec3(p.x*c-p.y*s,p.x*s+p.y*c,p.z);
-  }
-  void main(){
-    float t=Q>.5?fract(f.z+T*f.w):f.z,e=min(t,1.-t)*2.;
-    vec3 p=loop(t),d=p-I;
-    float l=length(d),b=dot(-I,d)/l,q=sqrt(max(0.,dot(I,I)-b*b)),s=16.5*J;
-    v=0.;
-    gl_Position=pj(p);
-    float w=gl_Position.w;
-    if(Q>.5){
-      gl_PointSize=clamp(h.y*J*Z/w*2.6,1.4*K,34.*K);
-      a=h.x*(.5+.7*E+.6*H)*smoothstep(0.,.16,e);
-    }
-    else{
-      vec4 g=pj(loop(t+.01));
-      vec2 y=(g.xy/g.w-gl_Position.xy/w)*vec2(D.x/D.y,1.);
-      y=normalize(vec2(-y.y,y.x)+1e-7)*vec2(D.y/D.x,1.);
-      gl_Position.xy+=y*f.w*max(1.6*K,1.15*J*Z/w)*2./D.y*w;
-      v=f.w;
-      float run=(e-A*1.5)*4.2;
-      a=(.12+.14*E+.16*H)*mix(1.,.3,e)*smoothstep(0.,.1,e)+S*exp(-run*run)*exp(-A*1.1)*.5*smoothstep(0.,.14,e);
-    }
-    a*=F*(1.-(1.-smoothstep(s*.92,s*1.06,q))*step(b,l))*step(1.,w);
-  }
-`,
-		`
-  precision highp float;
-  uniform vec3 G;
-  uniform float Q;
-  varying float v,a;
-  void main(){
-    float k=exp(-v*v*5.);
-    if(Q>.5)k=pow(max(0.,1.-length(gl_PointCoord*2.-1.)),1.8)*1.5;
-    gl_FragColor=vec4(mix(pow(G,vec3(1.3)),vec3(1.),.12+.3*Q)*k*a,1.);
   }
 `,
 	);
@@ -409,7 +337,7 @@ function setupWebGL() {
 	quadBuffer = createBuffer(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]));
 	pulsarTexture = gl.createTexture();
 	pulsarTarget = gl.createFramebuffer();
-	let k = [];
+	const k = [];
 	for (let i = 0; i < 2200; i++) {
 		k.push(random(), random(), 0.9 + random() * random() * 2.6, random());
 	}
@@ -417,6 +345,7 @@ function setupWebGL() {
 	skyCount = 2200;
 	gl.enable(gl.BLEND);
 }
+
 function setupTarget(t, f, w, h) {
 	gl.bindTexture(gl.TEXTURE_2D, t);
 	gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
@@ -431,8 +360,6 @@ function setupTarget(t, f, w, h) {
 	gl.bindFramebuffer(gl.FRAMEBUFFER, f);
 	gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
 }
-
-
 function resizePulsar(w, h) {
 	w = Math.max(64, Math.round(w / 16) * 16);
 	h = Math.max(64, Math.round(h / 16) * 16);
@@ -440,6 +367,7 @@ function resizePulsar(w, h) {
 		setupTarget(pulsarTexture, pulsarTarget, (pulsarWidth = w), (pulsarHeight = h));
 	}
 }
+
 let softTexture;
 let softTarget;
 let softWidth = 0;
@@ -454,32 +382,34 @@ function resizeClouds(w, h) {
 		setupTarget(softTexture, softTarget, (softWidth = w), (softHeight = h));
 	}
 }
+
 let armPaths = [];
+
 function buildArmPaths() {
 	armPaths = arms.map((_, a) => {
 		const g = genres.filter((x) => x.a === a).sort((p, q) => Math.hypot(p.x, p.y) - Math.hypot(q.x, q.y));
 		let f = g[0];
 		const an = Math.atan2(f.y, f.x);
-		const P = [
+		let P = [
 			[Math.cos(an - 2.1) * 95, Math.sin(an - 2.1) * 95],
 			[Math.cos(an - 1.2) * 140, Math.sin(an - 1.2) * 140],
 			[Math.cos(an - 0.55) * 205, Math.sin(an - 0.55) * 205],
 			...g.map((p) => [p.x, p.y]),
 		];
 		const e = P[P.length - 1];
-		let ea = Math.atan2(e[1], e[0]);
-		let er = Math.hypot(...e);
+		const ea = Math.atan2(e[1], e[0]);
+		const er = Math.hypot(...e);
 		P.push([Math.cos(ea + 0.1) * (er + 90), Math.sin(ea + 0.1) * (er + 90)]);
 		let o = [];
 		for (let i = 0; i < P.length - 1; i++) {
-			const A = P[i - 1] || P[i];
+			let A = P[i - 1] || P[i];
 			let B = P[i];
 			const C = P[i + 1];
-			const E = P[i + 2] || C;
+			let E = P[i + 2] || C;
 			for (let j = 0; j < 20; j++) {
 				const t = j / 20;
 				const t2 = t * t;
-				let t3 = t2 * t;
+				const t3 = t2 * t;
 				o.push(
 					[0, 1].map(
 						(k) => 0.5 * (2 * B[k] + (C[k] - A[k]) * t + (2 * A[k] - 5 * B[k] + 4 * C[k] - E[k]) * t2 + (3 * B[k] - A[k] - 3 * C[k] + E[k]) * t3),
@@ -495,19 +425,19 @@ let nebulaRadius = 2050;
 // just kept changing numbers till it looked good
 function paintNebula() {
 	nebulaRadius = galaxyRadius * 1.16;
-	let N = Math.min(2048, gl.getParameter(gl.MAX_TEXTURE_SIZE));
-	const canvas = element("canvas", {
+	const N = Math.min(2048, gl.getParameter(gl.MAX_TEXTURE_SIZE));
+	let canvas = element("canvas", {
 		width: N,
 		height: N,
 	});
 	let g = canvas.getContext("2d");
 	const R = nebulaRadius;
-	const u = galaxyRadius / 1170;
+	let u = galaxyRadius / 1170;
 	const to = (v) => ((v / R + 1) * N) / 2;
 	g.fillStyle = "#000";
 	g.fillRect(0, 0, N, N);
 	const blob = (col, s = 64) => {
-		const b = element("canvas", {
+		let b = element("canvas", {
 			width: s,
 			height: s,
 		});
@@ -526,18 +456,18 @@ function paintNebula() {
 	};
 	g.globalCompositeOperation = "lighter";
 	const blue = blob("#4a63b8");
-	let pale = blob("#a9c8ff");
+	const pale = blob("#a9c8ff");
 	const pink = blob("#ff4f7e");
 	put(blue, 0, 0, galaxyRadius * 1.08, 0.13);
 	put(blue, 0, 0, 430, 0.3);
 	put(pale, 0, 0, 230, 0.16);
 	armPaths.forEach((p, a) => {
-		const tint = blob(armColors[a]);
+		let tint = blob(armColors[a]);
 		const neighbour = blob(armColors[(a + 1) % armColors.length]);
 		p.forEach((q, i) => {
-			let k = i / p.length;
+			const k = i / p.length;
 			const rr = Math.hypot(q[0], q[1]);
-			const f = (1 - k * 0.3) * Math.min(1, (rr / (620 * u)) ** 1.5 + 0.06);
+			let f = (1 - k * 0.3) * Math.min(1, (rr / (620 * u)) ** 1.5 + 0.06);
 			put(blue, q[0] + randomSpread() * 60, q[1] + randomSpread() * 60, (120 + random() * 70) * u, 0.012 * f);
 			for (let j = 0; j < 5; j++) {
 				put(
@@ -568,7 +498,7 @@ function paintNebula() {
 				const s = 34 + 34 * k;
 				const m = random();
 				const o = 3 + random() * 16;
-				let h = random() * 6.28;
+				const h = random() * 6.28;
 				d.push(
 					q[0] + randomSpread() * s,
 					q[1] + randomSpread() * s,
@@ -587,7 +517,7 @@ function paintNebula() {
 	});
 	for (let i = 0; i < (isWideScreen() ? 7000 : 3000); i++) {
 		const r = 100 + Math.abs(randomSpread()) * 300;
-		const a = random() * 6.283;
+		let a = random() * 6.283;
 		d.push(
 			0,
 			0,
@@ -623,60 +553,24 @@ function paintNebula() {
 	);
 	gasData = new Float32Array(gasStream.length * 11);
 	flowBuffer = createBuffer(gasData, gl.DYNAMIC_DRAW);
-	const loops = [];
-	const specks = [];
-	const cuts = 44;
-	for (const L of [58, 98, 150]) {
-		for (let i = 0; i < 9; i++) {
-			let k = ((i + (L === 98 ? 0.5 : 0)) * 6.2832) / 9;
-			for (let j = 0; j < cuts; j++) {
-				for (const [a, b] of [
-					[0, -1],
-					[1, -1],
-					[0, 1],
-					[0, 1],
-					[1, -1],
-					[1, 1],
-				]) {
-					loops.push(L, k, (j + a) / cuts, b, 0, 0);
-				}
-			}
-		}
-	}
-	for (let i = 0; i < (isWideScreen() ? 1300 : 600); i++) {
-		const L = [58, 98, 150][Math.floor(random() * 3)];
-		specks.push(
-			L * (1 + randomSpread() * 0.035),
-			((Math.floor(random() * 9) + (L === 98 ? 0.5 : 0)) * 6.2832) / 9 + randomSpread() * 0.06,
-			random(),
-			(0.045 + random() * 0.07) * (random() < 0.5 ? -1 : 1),
-			0.25 + random() * 0.75,
-			0.22 + random() * 0.34,
-		);
-	}
-	loopBuffer = createBuffer(new Float32Array(loops));
-	loopCount = loops.length / 6;
-	sparkBuffer = createBuffer(new Float32Array(specks));
-	sparkCount = specks.length / 6;
 }
 
-let beamTilt = 0.78;
+const beamTilt = 0.78;
 const beamAxis = (w) => [Math.sin(beamTilt) * Math.cos(w), Math.sin(beamTilt) * Math.sin(w), Math.cos(beamTilt)];
-
 function updateGasStream(dt) {
 	let k = 0;
 	for (const f of gasStream) {
 		const P = armPaths[f.a];
-		const sp = 1 + 9 * ramp(f.t, 60, 0);
+		const sp = 1 + ramp(f.t, 60, 0);
 		f.t += f.v * dt * sp;
 		if (f.t > P.length - 2) {
 			f.t = random() * 2;
 		}
 		const i = Math.min(P.length - 2, Math.floor(f.t));
-		const e = f.t - i;
-		let A = P[i];
-		const B = P[i + 1];
-		let x = A[0] + (B[0] - A[0]) * e;
+		let e = f.t - i;
+		const A = P[i];
+		let B = P[i + 1];
+		const x = A[0] + (B[0] - A[0]) * e;
 		const y = A[1] + (B[1] - A[1]) * e;
 		const l = Math.hypot(x, y) || 1;
 		const o = f.o * Math.min(1, l / 300);
@@ -704,16 +598,17 @@ function updateGasStream(dt) {
 
 const spareStars = 240;
 function writeStar(i) {
-	const artist = artists[i];
+	let artist = artists[i];
 	const genre = genres[artist.g];
-	const f = ramp(artist.fame, 18, 96);
-	let k = 0.02 + 0.3 * f * f;
-	let c = genre.rgb;
+	let f = ramp(artist.fame, 18, 96);
+	const k = 0.02 + 0.3 * f * f;
+	const c = genre.rgb;
 	starData.set(
 		[genre.x, genre.y, artist.ox, artist.oy, artist.z, genre.w, 0.42 + 1.35 * f * f, 0.42 + 0.58 * Math.sqrt(f), ...c.map((v) => v + (1 - v) * k)],
 		i * 11,
 	);
 }
+
 
 function buildStarBuffer() {
 	starData = new Float32Array((artists.length + spareStars) * 11);
@@ -721,24 +616,23 @@ function buildStarBuffer() {
 	starBuffer = createBuffer(starData, gl.DYNAMIC_DRAW);
 }
 
-const pulsarReach = 280;
-const pulsarScale = () => 1 + 0.8 * ramp(camera.l, 6.6, 7.6);
-
+const pulsarReach = 190;
+const pulsarScale = () => 1 + 1.6 * ramp(camera.l, 6.2, 7.7);
 function drawScene(T, dt) {
 	const J = pulsarScale();
-	let reach = pulsarReach * J;
-	let hp = project(0, 0);
-	const X0 = -camera.x * cosTurn - camera.y * sinTurn;
-	const Y0 = camera.x * sinTurn - camera.y * cosTurn;
-	let eye = [-X0, -cameraDistance * sinTilt - Y0, cameraDistance * cosTilt];
-	const far = Math.hypot(...eye);
+	const reach = pulsarReach * J;
+	const hp = project(0, 0);
+	let X0 = -camera.x * cosTurn - camera.y * sinTurn;
+	let Y0 = camera.x * sinTurn - camera.y * cosTurn;
+	const eye = [-X0, -cameraDistance * sinTilt - Y0, cameraDistance * cosTilt];
+	let far = Math.hypot(...eye);
 	let box = null;
 	if (far < reach * 1.05) {
 		box = [-1, -1, 2, 2];
 	} else if (hp) {
 		const h = ((focalLength * reach) / Math.sqrt(far * far - reach * reach)) * 1.15;
-		const x = (hp[0] / viewWidth) * 2 - 1;
-		const y = 1 - (hp[1] / viewHeight) * 2;
+		let x = (hp[0] / viewWidth) * 2 - 1;
+		let y = 1 - (hp[1] / viewHeight) * 2;
 		const x0 = Math.max(-1, x - h / aspect);
 		const x1 = Math.min(1, x + h / aspect);
 		let y0 = Math.max(-1, y - h);
@@ -751,8 +645,8 @@ function drawScene(T, dt) {
 		const w = ((box[2] * viewWidth) / 2) * pixelRatio;
 		const h = ((box[3] * viewHeight) / 2) * pixelRatio;
 		const k = Math.min(1, Math.sqrt((1.9e6 * renderQuality * renderQuality) / (w * h)));
-		let u = pulsarProgram.u;
-		let m = beamAxis(beat.spin - camera.w);
+		const u = pulsarProgram.u;
+		const m = beamAxis(beat.spin - camera.w);
 		resizePulsar(w * k, h * k);
 		gl.bindFramebuffer(gl.FRAMEBUFFER, pulsarTarget);
 		gl.viewport(0, 0, pulsarWidth, pulsarHeight);
@@ -769,8 +663,8 @@ function drawScene(T, dt) {
 		gl.uniform1f(u.Y, camera.w);
 		gl.uniform1f(u.H, beat.hit);
 		gl.uniform1f(u.E, beat.level);
-		gl.uniform1f(u.A, beat.age);
-		gl.uniform1f(u.S, beat.power);
+		gl.uniform4f(u.U, ...beat.rings.map((q) => 1.4 + q[0] * 4));
+		gl.uniform4f(u.A, ...beat.rings.map((q) => q[1] * Math.exp(-q[0] * 1.5)));
 		gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 		gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 		gl.enable(gl.BLEND);
@@ -794,8 +688,8 @@ function drawScene(T, dt) {
 		gl.uniform2f(p.u.O, offsetX, offsetY);
 	};
 	if (cloudTexture) {
-		let cw = Math.max(16, gl.canvas.width >> 1);
-		let ch = Math.max(16, gl.canvas.height >> 1);
+		const cw = Math.max(16, gl.canvas.width >> 1);
+		const ch = Math.max(16, gl.canvas.height >> 1);
 		resizeClouds(cw, ch);
 		gl.bindFramebuffer(gl.FRAMEBUFFER, softTarget);
 		gl.viewport(0, 0, cw, ch);
@@ -807,9 +701,6 @@ function drawScene(T, dt) {
 		gl.uniform1f(cloudProgram.u.T, reducedMotion ? 0 : T);
 		gl.uniform1f(cloudProgram.u.L, ramp(camera.l, 6.2, 5));
 		gl.uniform3f(cloudProgram.u.G, ...beat.tint);
-		gl.uniform1f(cloudProgram.u.H, beat.hit);
-		gl.uniform1f(cloudProgram.u.E, beat.level);
-		gl.uniform1f(cloudProgram.u.W, beat.spin);
 		gl.uniform1f(
 			cloudProgram.u.A,
 			(0.3 + 0.62 * ramp(camera.l, 4.4, 6.6) - 0.34 * ramp(camera.l, 6.9, 7.7)) * (1 - 0.45 * ramp(camera.t, 0.95, 1.35)),
@@ -828,10 +719,6 @@ function drawScene(T, dt) {
 	un(starProgram);
 	gl.uniform1f(starProgram.u.T, reducedMotion ? 0 : T);
 	gl.uniform1f(starProgram.u.F, phase);
-	const zoomedOut = ramp(camera.l, 5.2, 6.6);
-	gl.uniform4f(starProgram.u.U, ...beat.rings.map((q) => q[0]));
-	gl.uniform4f(starProgram.u.A, ...beat.rings.map((q) => q[1] * zoomedOut * Math.exp(-q[0] / 1500)));
-	gl.uniform1f(starProgram.u.N, beat.hit * 0.3 * (1 - zoomedOut));
 	gl.uniform1f(starProgram.u.Z, (focalLength * viewHeight * dk) / 2);
 	gl.uniform1f(starProgram.u.K, dk);
 	gl.uniform1f(starProgram.u.E, 0.3 - 0.2 * ramp(camera.l, 6, 7.6));
@@ -857,34 +744,6 @@ function drawScene(T, dt) {
 		gl.bindTexture(gl.TEXTURE_2D, pulsarTexture);
 		gl.uniform4f(blitProgram.u.B, ...box);
 		gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-		if (camera.l < 7.55) {
-			un(fieldProgram);
-			const u = fieldProgram.u;
-			let FL = [
-				["f", 4],
-				["h", 2],
-			];
-			gl.blendFunc(gl.ONE, gl.ONE);
-			gl.uniform1f(u.W, beat.spin);
-			gl.uniform1f(u.T, beat.run);
-			gl.uniform1f(u.J, J);
-			gl.uniform1f(u.Z, (focalLength * viewHeight * dk) / 2);
-			gl.uniform1f(u.K, dk);
-			gl.uniform1f(u.H, beat.hit);
-			gl.uniform1f(u.E, beat.level);
-			gl.uniform1f(u.A, beat.age);
-			gl.uniform1f(u.S, beat.power);
-			gl.uniform1f(u.F, ramp(camera.l, 7.55, 6.5));
-			gl.uniform3f(u.I, eye[0] * cosTurn - eye[1] * sinTurn, eye[0] * sinTurn + eye[1] * cosTurn, eye[2]);
-			gl.uniform2f(u.D, gl.canvas.width, gl.canvas.height);
-			gl.uniform3f(u.G, ...beat.tint);
-			bindAttributes(fieldProgram, loopBuffer, FL);
-			gl.uniform1f(u.Q, 0);
-			gl.drawArrays(gl.TRIANGLES, 0, loopCount);
-			bindAttributes(fieldProgram, sparkBuffer, FL);
-			gl.uniform1f(u.Q, 1);
-			gl.drawArrays(gl.POINTS, 0, sparkCount);
-		}
 	}
 	if (lightSpeed.v > 0.004 || lightSpeed.f > 0.004) {
 		gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -898,7 +757,7 @@ function drawScene(T, dt) {
 	}
 }
 
-let lightSpeed = {
+const lightSpeed = {
 	on: false,
 	v: 0,
 	p: 0,
@@ -913,3 +772,4 @@ function updateLightSpeed(dt) {
 	lightSpeed.p = (lightSpeed.p + dt * (0.15 + lightSpeed.v * lightSpeed.v * 2.1)) % 1000;
 	lightSpeed.f = Math.max(0, lightSpeed.f - dt * 1.5);
 }
+

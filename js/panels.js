@@ -3,18 +3,18 @@ const soundBars = (f, o) =>
     'div',
     {},
     ...soundAxes.map((a, k) => {
-      let i = element('i');
+      const i = element('i');
       i.style.left = (f[k] + 10) * 5 + '%';
-      let j = o ? [element('i')] : [];
+      const j = o ? [element('i')] : [];
       if (o) {
         j[0].style.left = (o[k] + 10) * 5 + '%';
         j[0].style.background = friendColor;
       }
       const hi = o ? f[k] + o[k] >= 0 : f[k] >= 0;
-      const L = element(hi ? 'span' : 'b', {
+      let L = element(hi ? 'span' : 'b', {
         textContent: a[0],
       });
-      let R = element(hi ? 'b' : 'span', {
+      const R = element(hi ? 'b' : 'span', {
         textContent: a[1],
       });
       return element(
@@ -39,7 +39,6 @@ const soundBars = (f, o) =>
       );
     }),
   );
-
 const artistChips = l =>
   element(
     'div',
@@ -179,14 +178,14 @@ function showArtist(artist, t = true) {
 }
 
 const expandableChips = (l, n = 8, step = 40) => {
-  const c = artistChips(l.slice(0, n));
+  let c = artistChips(l.slice(0, n));
   const b = element('div', {}, c);
   if (l.length > n) {
-    let button = element('button', {
+    const button = element('button', {
       textContent: 'Show more',
       style: 'margin-top:8px',
       onclick: () => {
-        const a = c.childElementCount;
+        let a = c.childElementCount;
         c.append(...artistChips(l.slice(a, a + step)).children);
         if (c.childElementCount >= l.length) {
           button.remove();
@@ -197,7 +196,6 @@ const expandableChips = (l, n = 8, step = 40) => {
   }
   return b;
 };
-
 const breadcrumb = (...k) =>
   element(
     'p',
@@ -207,13 +205,12 @@ const breadcrumb = (...k) =>
     },
     ...k,
   );
-
 function showGenre(i, t = true) {
   selectedArtist = null;
   currentTrip = null;
   remember('g' + i, () => showGenre(i));
   let genre = genres[i];
-  let members = artistsByGenre[i];
+  const members = artistsByGenre[i];
   if (t) {
     flyTo(
       {
@@ -224,7 +221,7 @@ function showGenre(i, t = true) {
       2.4,
     );
   }
-  let nb = genres
+  const nb = genres
     .map((_, c) => [c === i ? 0 : genreLink(c, i) / Math.sqrt(genreSizes[c]), c])
     .filter(x => x[0] > 0.05)
     .sort((a, b) => b[0] - a[0])
@@ -358,7 +355,7 @@ function showScene(i, k, t = true) {
   remember('m' + i + '_' + k, () => showScene(i, k));
   const genre = genres[i];
   const l = artistsByGenre[i].filter(s => s.m === k);
-  let m = genre.m[k];
+  const m = genre.m[k];
   if (t) {
     flyTo(
       {
@@ -398,7 +395,6 @@ function showScene(i, k, t = true) {
     ),
   );
 }
-
 
 const importHint = () =>
   element(
@@ -456,7 +452,7 @@ function showMyStar(msg = '') {
     );
     return;
   }
-  let genre = genres[homeStar.g];
+  const genre = genres[homeStar.g];
   let J = suggestTrips(t);
   showPanel(
     element('h2', {
@@ -474,7 +470,7 @@ function showMyStar(msg = '') {
               className: 'seg',
             },
             ...listener.sets.map((s, i) => {
-              const button = element('button', {
+              let button = element('button', {
                 textContent: s.label,
                 onclick: () => {
                   selectSet(i);
@@ -532,7 +528,7 @@ function showMyStar(msg = '') {
           {
             className: 'trip',
             onclick: () => {
-              const from = homeStar;
+              let from = homeStar;
               showArtist(j.a);
               currentTrip = {
                 from,

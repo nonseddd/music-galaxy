@@ -7,8 +7,6 @@ function resizeCanvases() {
     c.height = Math.round(viewHeight * k);
   }
 }
-
-
 function onResize() {
   pixelRatio = Math.min(devicePixelRatio || 1, 2);
   viewWidth = innerWidth;
@@ -17,9 +15,9 @@ function onResize() {
   shiftView();
 }
 
+
 let lastFrameTime = 0;
 let clock = 0;
-
 function onFrame(t) {
   requestAnimationFrame(onFrame);
   let raw = (t - lastFrameTime) / 1000 || 0;
@@ -51,17 +49,6 @@ function update(dt, draw = true) {
   if (!started && !currentFlight && !reducedMotion) {
     camera.w += dt * 0.03;
   }
-  const atCore = Math.hypot(camera.x, camera.y) < 300 && camera.l < 6.9;
-  if (atCore) {
-    leaning = true;
-  }
-  if (leaning && !currentFlight) {
-    let t = tiltForZoom(camera.l) - camera.t;
-    camera.t += t * (1 - Math.exp(-dt * 3.2));
-    if (!atCore && Math.abs(t) < 0.01) {
-      leaning = false;
-    }
-  }
   const e = reducedMotion ? 1 : 1 - Math.exp(-dt * 5);
   offsetX += (shiftGoal[0] - offsetX) * e;
   offsetY += (shiftGoal[1] - offsetY) * e;
@@ -79,6 +66,7 @@ function update(dt, draw = true) {
     drawOverlay(clock, dt);
   }
 }
+
 
 const loadData = (name) =>
   new Promise((resolve, reject) => {
@@ -117,9 +105,9 @@ async function start() {
     genres.forEach((genre, i) => {
       genre.wt = genre.w;
       genre.w = spinSpeed(genre);
-      let c = hexToRgb(armColors[genre.a]);
+      const c = hexToRgb(armColors[genre.a]);
       const k = (((i * 0.618) % 1) - 0.5) * 0.36;
-      const m = (c[0] + c[1] + c[2]) / 3;
+      let m = (c[0] + c[1] + c[2]) / 3;
       genre.rgb = [c[0] + k * (1 - m), c[1] - k * 0.25, c[2] - k * (1 - m)].map(
         (v) => Math.max(0.12, Math.min(1, v)),
       );

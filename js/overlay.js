@@ -1,12 +1,12 @@
 const ctx = byId('ui').getContext('2d');
-const labelFade = new Map();
+let labelFade = new Map();
 let labelBoxes = [];
 
 function drawLabel(key, t, x, y, f, o) {
   ctx.font = `${f}px ${o.m || 'Saira, sans-serif'}`;
-  const w = ctx.measureText(t).width / 2 + 4;
+  let w = ctx.measureText(t).width / 2 + 4;
   const h = f * 0.62;
-  const b = [x - w, y - h, x + w, y + h];
+  let b = [x - w, y - h, x + w, y + h];
   let ok = b[2] > 0 && b[0] < viewWidth && b[3] > 0 && b[1] < viewHeight && o.a > 0.02;
   if (ok && !o.force) {
     ok = !labelBoxes.some((q) => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]);
@@ -17,7 +17,6 @@ function drawLabel(key, t, x, y, f, o) {
   }
   return ok;
 }
-
 let shownLabels = new Map();
 let lastLabels = new Map();
 function paintLabel(t, x, y, f, o, a) {
@@ -39,7 +38,7 @@ function armNames(a) {
   }
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const f = Math.max(12, Math.min(21, viewWidth / 62));
+  let f = Math.max(12, Math.min(21, viewWidth / 62));
   ctx.font = `${f}px Michroma, sans-serif`;
   armPaths.forEach((p, i) => {
     let q = p
@@ -105,7 +104,6 @@ function drawGlow(x, y, r, c, a = 1) {
   ctx.fillStyle = q;
   ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
 }
-
 function drawCurve(p, q, o) {
   if (!p || !q) {
     return;
@@ -141,6 +139,7 @@ const findVisibleGenres = () => {
   }
 };
 
+
 let streaks = [];
 let speed = 0;
 let previousCamera = null;
@@ -167,8 +166,8 @@ function drawSpaceEffects(T, dt) {
       );
     }
     const R = Math.hypot(viewWidth, viewHeight) * 0.62;
-    let cx = (viewWidth / 2) * (1 + offsetX);
-    let cy = viewHeight / 2;
+    const cx = (viewWidth / 2) * (1 + offsetX);
+    const cy = viewHeight / 2;
     ctx.lineCap = 'round';
     for (const w of streaks) {
       w[1] += dt * (0.25 + speed * 0.35) * (0.3 + w[1]);
@@ -211,8 +210,8 @@ function drawSpaceEffects(T, dt) {
       const d = k * viewWidth * 0.4;
       const x = shootingStar.x + Math.cos(shootingStar.a) * d;
       const y = shootingStar.y + Math.sin(shootingStar.a) * d;
-      const l = 120 * Math.sin(Math.PI * k);
-      const q = ctx.createLinearGradient(x, y, x - Math.cos(shootingStar.a) * l, y - Math.sin(shootingStar.a) * l);
+      let l = 120 * Math.sin(Math.PI * k);
+      let q = ctx.createLinearGradient(x, y, x - Math.cos(shootingStar.a) * l, y - Math.sin(shootingStar.a) * l);
       q.addColorStop(0, '#fff');
       q.addColorStop(1, '#9fc4ff00');
       ctx.globalAlpha = Math.sin(Math.PI * k);
@@ -225,7 +224,6 @@ function drawSpaceEffects(T, dt) {
     }
   }
 }
-
 
 // this got way too long
 function drawOverlay(T, dt) {
@@ -266,10 +264,10 @@ function drawOverlay(T, dt) {
     }
   }
   if (homeStar) {
-    let h = projectStar(homeStar);
+    const h = projectStar(homeStar);
     homeStar.list.forEach((other, i) => {
       const k = homeStar.k[i];
-      let c = friend ? myColor : genres[other.g].hex;
+      const c = friend ? myColor : genres[other.g].hex;
       drawCurve(h, projectStar(other), {
         a: 0.07 + 0.8 * k,
         c,
@@ -318,7 +316,7 @@ function drawOverlay(T, dt) {
     }
     const artist = !friend && listener.sets[1 - listener.i] && listener.sets[1 - listener.i].home;
     if (artist && (artist.g !== homeStar.g || Math.hypot(artist.ox - homeStar.ox, artist.oy - homeStar.oy) > 9)) {
-      const p = projectStar(artist);
+      let p = projectStar(artist);
       if (p) {
         drawCurve(p, h, {
           a: 0.4,
@@ -355,7 +353,7 @@ function drawOverlay(T, dt) {
       ctx.arc(h[0], h[1], 11, 0, 7);
       ctx.stroke();
       if (!reducedMotion) {
-        let k = (T * 0.45) % 1;
+        const k = (T * 0.45) % 1;
         ctx.globalAlpha = 0.6 * (1 - k);
         ctx.beginPath();
         ctx.arc(h[0], h[1], 11 + k * 38, 0, 7);
@@ -395,7 +393,7 @@ function drawOverlay(T, dt) {
       if (l > 5.8 && homeStar.k[i] < 0.4) {
         return;
       }
-      const p = projectStar(artist);
+      let p = projectStar(artist);
       if (p && artist !== selectedArtist && artist !== hoveredArtist) {
         drawLabel('s' + artist.i, artist.name, p[0], p[1] - Math.max(13, p[2] + 10), 15, {
           a: 1,
@@ -409,7 +407,7 @@ function drawOverlay(T, dt) {
       if ((l > 5.8 && friend.home.k[i] < 0.4) || homeStar.list.includes(artist)) {
         return;
       }
-      let p = projectStar(artist);
+      const p = projectStar(artist);
       if (p && artist !== selectedArtist && artist !== hoveredArtist) {
         drawLabel('s' + artist.i, artist.name, p[0], p[1] - Math.max(13, p[2] + 10), 15, {
           a: 1,
@@ -420,7 +418,7 @@ function drawOverlay(T, dt) {
   }
   let aG = ramp(l, 7.25 + farShift, 6.95 + farShift) * ramp(l, 3.4, 4.3) * core;
   const aM = ramp(l, 5.7, 5.15) * core;
-  let aA = ramp(l, 5.3, 4.7) * core;
+  const aA = ramp(l, 5.3, 4.7) * core;
   if (aG > 0.02) {
     for (const [i, p] of visibleGenres.slice().sort((a, b) => genres[b[0]].c - genres[a[0]].c)) {
       const genre = genres[i];
@@ -435,7 +433,7 @@ function drawOverlay(T, dt) {
     for (const [i] of visibleGenres) {
       const genre = genres[i];
       genre.m.forEach((m, k) => {
-        let z = project(...rotatePoint(genre, genre.ml[k * 2], genre.ml[k * 2 + 1]));
+        const z = project(...rotatePoint(genre, genre.ml[k * 2], genre.ml[k * 2 + 1]));
         if (z) {
           drawLabel('m' + i + '_' + k, capitalize(m), z[0], z[1], 14, {
             a: aM * 0.95,

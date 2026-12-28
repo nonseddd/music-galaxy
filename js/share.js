@@ -1,16 +1,16 @@
 async function drawShareCard() {
   const h = homeStar;
-  let set = listener.sets[listener.i];
+  const set = listener.sets[listener.i];
   let top = genres[h.g];
-  let X = 1080;
-  const Y = 1350;
-  const BY = 60;
-  let BH = 1000;
-  let canvas = element('canvas', {
+  const X = 1080;
+  let Y = 1350;
+  let BY = 60;
+  const BH = 1000;
+  const canvas = element('canvas', {
     width: X,
     height: Y,
   });
-  let k = canvas.getContext('2d');
+  const k = canvas.getContext('2d');
   try {
     await Promise.all(['400 62px Michroma', '400 32px Saira', '600 32px Saira'].map(f => document.fonts.load(f)));
   } catch (error) {
@@ -42,7 +42,7 @@ async function drawShareCard() {
   resizeCanvases();
   const hx = worldX(h);
   let hy = worldY(h);
-  const th = Math.atan2(hy, hx);
+  let th = Math.atan2(hy, hx);
   let p;
   search: for (let l = 2250; l < 6000; l *= 1.05) {
     for (const a of [0.95, 0.75, 0.55, 0.35, 0.15]) {
@@ -66,7 +66,7 @@ async function drawShareCard() {
     if (!q) {
       return;
     }
-    let mx = (p[0] + q[0]) / 2 + (q[1] - p[1]) * 0.14;
+    const mx = (p[0] + q[0]) / 2 + (q[1] - p[1]) * 0.14;
     const my = (p[1] + q[1]) / 2 - (q[0] - p[0]) * 0.14;
     k.globalAlpha = o;
     k.strokeStyle = col;
@@ -85,7 +85,7 @@ async function drawShareCard() {
   updateCamera();
   update(0);
   const fade = (y0, y1, a, b) => {
-    const q = k.createLinearGradient(0, y0, 0, y1);
+    let q = k.createLinearGradient(0, y0, 0, y1);
     q.addColorStop(0, `rgba(3,4,10,${a})`);
     q.addColorStop(1, `rgba(3,4,10,${b})`);
     k.fillStyle = q;
@@ -95,10 +95,10 @@ async function drawShareCard() {
   fade(790, 935, 0, 1);
   k.fillStyle = '#03040a';
   k.fillRect(0, 935, X, Y - 935);
-  const x = p[0];
+  let x = p[0];
   const y = p[1] + BY;
-  let name = listener.user || 'My star';
-  const halo = k.createRadialGradient(x, y, 0, x, y, 120);
+  const name = listener.user || 'My star';
+  let halo = k.createRadialGradient(x, y, 0, x, y, 120);
   k.globalCompositeOperation = 'lighter';
   for (const [a, b] of [
     [0, '#ffffff'],
@@ -175,10 +175,10 @@ async function drawShareCard() {
   k.fillStyle = '#a9adbd';
   k.fillText(lead, 72, 1166);
   k.fillStyle = '#f3efe6';
-  const five = h.list.slice(0, 5);
+  let five = h.list.slice(0, 5);
   for (let i = 0; i < five.length; i++) {
     const t = five[i].name + (i < five.length - 1 ? ', ' : '');
-    let w = k.measureText(t.trimEnd()).width;
+    const w = k.measureText(t.trimEnd()).width;
     if (cx + w > X - 72) {
       if (row) {
         break;
@@ -192,11 +192,10 @@ async function drawShareCard() {
   k.fillStyle = '#ffffff2e';
   k.fillRect(72, 1236, 936, 1);
   put('Music galaxy', 72, 1290, '400 26px ' + M, '#f3efe6', 400);
-  const link = config.link || (location.protocol === 'https:' ? (location.host + location.pathname).replace(/index\.html$|\/$/g, '') : '');
+  let link = config.link || (location.protocol === 'https:' ? (location.host + location.pathname).replace(/index\.html$|\/$/g, '') : '');
   put(link ? 'Find your star at ' + link : 'Every star is an artist', X - 72, 1290, '400 28px ' + B, '#c9ccd8', 560, 'right');
   return canvas;
 }
-
 
 async function showShareCard() {
   if (!homeStar) {
@@ -204,7 +203,7 @@ async function showShareCard() {
   }
   selectedArtist = null;
   remember('card', showShareCard);
-  const who = listener.user ? listener.user + '’s star' : 'Your star';
+  let who = listener.user ? listener.user + '’s star' : 'Your star';
   const box = element(
     'div',
     {
@@ -390,4 +389,3 @@ function showAbout() {
     ),
   );
 }
-

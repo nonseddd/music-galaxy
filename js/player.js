@@ -1,5 +1,5 @@
 // Apple wants a link to the song next to every preview
-const player = {
+let player = {
     a: null,
     s: null,
     t: null,
@@ -8,10 +8,9 @@ const player = {
     note: '',
 };
 const songCache = new Map();
-
 const loadJsonp = u =>
     new Promise((ok, no) => {
-        const n = 'it' + Math.random().toString(36).slice(2);
+        let n = 'it' + Math.random().toString(36).slice(2);
         const c = element('script', {
             src: u + '&callback=' + n,
         });
@@ -34,7 +33,6 @@ const loadJsonp = u =>
         };
         document.head.append(c);
     });
-
 async function findSongs(s) {
     if (songCache.has(s)) {
         return songCache.get(s);
@@ -49,7 +47,7 @@ async function findSongs(s) {
                 limit: 30,
             }),
     );
-    let k = lettersOnly(s.name);
+    const k = lettersOnly(s.name);
     const l = d.results.filter(x => x.previewUrl);
     const own = l.filter(x => lettersOnly(x.artistName) === k);
     const w = own.length
@@ -62,6 +60,7 @@ async function findSongs(s) {
     songCache.set(s, w);
     return w;
 }
+
 function pauseSong() {
     player.want = false;
     player.a.pause();
@@ -115,7 +114,7 @@ async function playSong(artist, step = 0) {
 }
 
 function speaker(open) {
-    const a = new Audio();
+    let a = new Audio();
     if (open) {
         a.crossOrigin = 'anonymous';
     }
@@ -152,6 +151,7 @@ function speaker(open) {
     return a;
 }
 
+
 player.a = speaker(true);
 
 // chrome can listen without touching the sound, everyone else goes through the meter
@@ -160,24 +160,23 @@ const beat = {
     hit: 0,
     level: 0,
     age: 9,
-    power: 0,
     idle: 1,
     spin: 0,
-    run: 0,
     next: 0,
     top: 0.03,
     peak: 0.02,
     slow: 0,
     avg: 0,
+    wait: 0,
     rings: [
-        [-9e3, 0],
-        [-9e3, 0],
-        [-9e3, 0],
-        [-9e3, 0],
+        [9, 0],
+        [9, 0],
+        [9, 0],
+        [9, 0],
     ],
     tint: [0.5, 0.72, 1],
 };
-let ears = {
+const ears = {
     ctx: null,
     bus: null,
     low: null,
@@ -189,7 +188,6 @@ let ears = {
     off: false,
 };
 const wave = new Float32Array(2048);
-
 function startListening() {
     if (reducedMotion || ears.off) {
         return;
@@ -212,7 +210,7 @@ function startListening() {
                 return;
             }
             const x = (ears.ctx = new C());
-            const f = x.createBiquadFilter();
+            let f = x.createBiquadFilter();
             ears.bus = x.createGain();
             ears.low = x.createAnalyser();
             ears.all = x.createAnalyser();
@@ -236,12 +234,14 @@ function startListening() {
     }
 }
 
+
 function connectBeat() {
     const a = player.a;
-    let x = ears.ctx;
+    const x = ears.ctx;
     beat.top = 0.03;
     beat.peak = 0.02;
     beat.slow = beat.avg = 0;
+    beat.wait = 0.2;
     if (!x || ears.off || x.state !== 'running' || !a.crossOrigin) {
         return;
     }
@@ -288,7 +288,6 @@ function usePlainPlayer() {
     }
 }
 
-
 // iphones kill the audio when you leave the page and sometimes it never comes back
 document.addEventListener('visibilitychange', () => {
     if (!document.hidden || ears.through !== player.a || !touch) {
@@ -301,7 +300,6 @@ document.addEventListener('visibilitychange', () => {
     updatePlayer();
 });
 
-
 const loudness = n => {
     n.getFloatTimeDomainData(wave);
     let t = 0;
@@ -312,10 +310,10 @@ const loudness = n => {
 };
 
 const startThump = p => {
-    beat.raw = beat.power = p;
+    beat.raw = p;
     beat.age = 0;
     beat.next = (beat.next + 1) % 4;
-    beat.rings[beat.next] = [30, p * 0.95];
+    beat.rings[beat.next] = [0, p];
 };
 
 // max 3 beats a second so it never strobes
@@ -333,7 +331,7 @@ function stepBeat(dt) {
             usePlainPlayer();
         }
     }
-    if (now > 1e-5) {
+    if (now > 1e-5 && (beat.wait -= dt) < 0) {
         const l = loudness(ears.low);
         beat.top = Math.max(beat.top * Math.exp(-dt * 0.12), now);
         beat.peak = Math.max(beat.peak * Math.exp(-dt * 0.12), l);
@@ -342,37 +340,34 @@ function stepBeat(dt) {
         const rise = k - beat.slow;
         beat.slow += (k - beat.slow) * (1 - Math.exp(-dt * 12));
         beat.avg += (Math.max(0, rise) - beat.avg) * (1 - Math.exp(-dt * 1.5));
-        if (rise > 0.1 && rise > beat.avg * 1.8 && beat.age > 0.34) {
+        if (rise > 0.1 && rise > beat.avg * 1.8 && beat.age > 0.4) {
             startThump(Math.min(1, 0.5 + rise * 0.8));
             beat.idle = 2.2;
         }
     }
     if ((beat.idle -= dt) < 0) {
-        beat.idle = 2.8;
+        beat.idle = 4;
         startThump(0.36);
     }
-    beat.raw *= Math.exp(-dt * 5);
-    beat.hit += (beat.raw - beat.hit) * (1 - Math.exp(-dt * 26));
-    beat.level +=
-        (level - beat.level) *
-        (1 - Math.exp(-dt * (level > beat.level ? 11 : 4)));
+    beat.raw *= Math.exp(-dt * 4);
+    beat.hit += (beat.raw - beat.hit) * (1 - Math.exp(-dt * 18));
+    beat.level += (level - beat.level) * (1 - Math.exp(-dt * 2.5));
     beat.age += dt;
-    beat.spin = (beat.spin + dt * (0.55 + 1.1 * beat.level)) % 6.2832;
-    beat.run += dt * (1 + 2.4 * beat.level);
+    beat.spin = (beat.spin + dt * 0.15) % 6.2832;
     for (const q of beat.rings) {
-        q[0] += dt * 760;
+        q[0] += dt;
     }
     const c = player.on && player.s ? genres[player.s.g].rgb : [0.5, 0.72, 1];
-    const e = 1 - Math.exp(-dt * 1.5);
+    let e = 1 - Math.exp(-dt);
     beat.tint = beat.tint.map((v, i) => v + (c[i] - v) * e);
 }
+
 const savedVolume = () => {
     return recall('galaxy-volume', 85);
 };
 
 let volume = savedVolume();
 let loudest = volume || 85;
-
 function setVolume(v) {
     volume = v;
     if (v) {
@@ -394,17 +389,19 @@ const saveVolume = () => {
     store('galaxy-volume', volume);
 };
 
+
 byId('vr').oninput = () => setVolume(+byId('vr').value);
 byId('vr').onchange = saveVolume;
 byId('vm').onclick = () => {
     setVolume(volume ? 0 : loudest);
     saveVolume();
 };
-setVolume(volume);
 
+setVolume(volume);
 if (Math.abs(player.a.volume - (volume / 100) ** 2) > 0.01) {
     byId('vol').hidden = true;
 }
+
 
 const togglePlay = artist => {
     if (!artist) {
@@ -421,7 +418,6 @@ const togglePlay = artist => {
     }
 };
 
-
 function updatePlayer() {
     let c = currentArtist();
     const b = byId('pl');
@@ -430,7 +426,7 @@ function updatePlayer() {
         b.disabled = !c;
         b.textContent = mineNow && player.on ? 'Pause' : 'Play a song';
     }
-    let x = byId('lb');
+    const x = byId('lb');
     if (!x) {
         return;
     }
@@ -527,7 +523,7 @@ function updatePlayer() {
     );
 }
 const listenBox = s => {
-    let section = element('section', {
+    const section = element('section', {
         id: 'lb',
     });
     section.star = s;

@@ -23,15 +23,16 @@ const lastfm = async (m, p) => {
   return j
 }
 
+
 let genreByTag = null
 
 function guessGenre(tags) {
   if (!genreByTag) {
     genreByTag = new Map()
-    let c = new Map()
+    const c = new Map()
     artists.forEach((s) =>
       s.tags.forEach((t) => {
-        let k = tagNames[t]
+        const k = tagNames[t]
         let m = c.get(k) || c.set(k, new Map()).get(k)
         m.set(s.g, (m.get(s.g) || 0) + 1)
       }),
@@ -85,7 +86,7 @@ function guessGenre(tags) {
       ["experimental hip hop", "Abstract & underground hip-hop"],
     ].forEach(([t, n]) => genreByTag.set(t, [at(n), 0.9]))
   }
-  let v = new Map()
+  const v = new Map()
   tags.forEach(([t, c], i) => {
     const h = genreByTag.get(normalize(t).replace(/-/g, " "))
     if (h) {
@@ -103,10 +104,10 @@ function addStar(name, gi, tags, fame = 45) {
     return null
   }
   artists.spare++
-  let genre = genres[gi]
-  let a = random() * 6.28
-  const r = genre.r * (0.35 + random() * 0.6)
-  const tg = tags
+  const genre = genres[gi]
+  const a = random() * 6.28
+  let r = genre.r * (0.35 + random() * 0.6)
+  let tg = tags
     .map((t) => tagNames.findIndex((x) => x.replace(/-/g, " ") === normalize(t[0]).replace(/-/g, " ")))
     .filter((i) => i >= 0)
     .slice(0, 5)
@@ -147,7 +148,7 @@ const showStatus = (t) => {
 }
 
 // 30 requests per 10 seconds, and it sometimes sends a browser check instead of JSON
-const listenBrainzUrl = "https://api.listenbrainz.org/1/"
+let listenBrainzUrl = "https://api.listenbrainz.org/1/"
 let nextCall = 0
 
 async function listenBrainz(path) {
@@ -156,8 +157,8 @@ async function listenBrainz(path) {
     nextCall = at + 340
     await wait(at - Date.now())
     try {
-      const r = await fetch(listenBrainzUrl + path)
-      let left = r.headers.get("x-ratelimit-remaining")
+      let r = await fetch(listenBrainzUrl + path)
+      const left = r.headers.get("x-ratelimit-remaining")
       if (r.status === 429 || (left !== null && left < 4)) {
         nextCall = Math.max(nextCall, Date.now() + 1000 * (r.headers.get("x-ratelimit-reset-in") || 2))
       }
@@ -176,9 +177,9 @@ async function listenBrainz(path) {
   throw Error("ListenBrainz isn’t answering right now. Wait a minute, then try again.")
 }
 const countPlays = (l) => {
-  const m = new Map()
+  let m = new Map()
   for (const [n, id, c] of l) {
-    let k = lettersOnly(n) || normalize(n)
+    const k = lettersOnly(n) || normalize(n)
     const o =
       m.get(k) ||
       m
@@ -200,8 +201,8 @@ const readListen = (l) => {
   return [m ? m.artist_credit_name : t.additional_info?.artist_names?.[0] || t.artist_name.split(/ feat\.? | ft\.? /i)[0], m?.artist_mbid, 1, l.listened_at]
 }
 
-let RECENT = 10000
-const PAGE = 1000
+const RECENT = 10000
+let PAGE = 1000
 const num = (n) => n.toLocaleString()
 
 // pages come back out of order, edge = how far back there are no gaps
@@ -244,6 +245,7 @@ function pageOf(hi, plays) {
         full: true,
       }
 }
+
 function joinPages(r) {
   for (;;) {
     const k = r.pages.findIndex((p) => p.hi >= r.edge && p.lo < r.edge)
@@ -253,7 +255,7 @@ function joinPages(r) {
     const [p] = r.pages.splice(k, 1)
     const l = p.plays.filter((x) => x[3] < r.edge)
     for (const x of l) {
-      const o = r.names.get(x[0]) || r.names.set(x[0], [x[0], x[1], 0]).get(x[0])
+      let o = r.names.get(x[0]) || r.names.set(x[0], [x[0], x[1], 0]).get(x[0])
       o[2]++
       o[1] = o[1] || x[1]
       if (r.plays.length < RECENT) {
@@ -273,6 +275,7 @@ function joinPages(r) {
   }
   r.pages = r.pages.filter((p) => p.lo < r.edge)
 }
+
 function nextPage(r) {
   if (r.edge === Infinity) {
     return r.busy.size ? null : Infinity
@@ -284,6 +287,8 @@ function nextPage(r) {
   const low = Math.ceil(Math.min(r.edge, ...busy.map((h) => h - r.step), ...r.pages.map((p) => p.lo)))
   return low > r.oldest && r.pages.length < 12 ? low : null
 }
+
+
 async function read(r, enough, tell) {
   let bad = null
   const work = async () => {
@@ -316,19 +321,17 @@ async function read(r, enough, tell) {
   }
 }
 
-
 // stats can be up to two weeks behind after an import
 async function chart(user, total) {
   const u = "stats/user/" + encodeURIComponent(user)
-  const j = await listenBrainz(u + "/artists?range=all_time&count=100")
+  let j = await listenBrainz(u + "/artists?range=all_time&count=100")
   if (!j) {
     return null
   }
-  const a = await listenBrainz(u + "/listening-activity?range=all_time")
+  let a = await listenBrainz(u + "/listening-activity?range=all_time")
   const seen = (a?.payload.listening_activity || []).reduce((t, x) => t + x.listen_count, 0)
   return seen >= total * 0.9 ? countPlays(j.payload.artists.map((x) => [x.artist_name, x.artist_mbid, x.listen_count])) : null
 }
-
 
 function remembered(r, total) {
   const h = recall("galaxy-history", null)
@@ -338,14 +341,13 @@ function remembered(r, total) {
   const fresh = r.plays.filter((x) => x[3] > h.newest)
   return Math.abs(h.total + fresh.length - total) <= 20 ? countPlays([...h.list, ...fresh]) : null
 }
-
 async function fromListenBrainz(user) {
   showStatus("Finding you on ListenBrainz…")
   const c = await listenBrainz("user/" + encodeURIComponent(user) + "/listen-count")
   if (!c) {
     return null
   }
-  let total = c.payload.count
+  const total = c.payload.count
   if (!total) {
     throw Error("That ListenBrainz account has no listens yet. Import your Last.fm history there first.")
   }
@@ -395,13 +397,12 @@ async function fromListenBrainz(user) {
         },
   }
 }
-
 async function fromLastfm(user) {
   const P = [
     ["12month", "Last 12 months"],
     ["overall", "All time"],
   ]
-  const raw = []
+  let raw = []
   showStatus("Reading your Last.fm listening…")
   for (const p of P) {
     raw.push(
@@ -421,7 +422,6 @@ async function fromLastfm(user) {
     })),
   }
 }
-
 const unknown = (parts) =>
   [
     ...new Map(
@@ -455,7 +455,6 @@ async function place(miss) {
   }
   refreshStars()
 }
-
 const setFrom = (p) => ({
   label: p.label,
   note: p.note,
@@ -492,6 +491,7 @@ async function lookup(user) {
   }
   return who
 }
+
 async function readRest(who, { r, total }) {
   const live = () => listener === who || friend === who
   const mineNow = () => listener === who && listener.sets[listener.i]?.label === "All time"
@@ -568,8 +568,8 @@ async function readRest(who, { r, total }) {
   if (!live()) {
     return
   }
-  let l = countPlays(r.names.values())
-  const miss = unknown([
+  const l = countPlays(r.names.values())
+  let miss = unknown([
     {
       l,
     },
@@ -592,13 +592,14 @@ async function readRest(who, { r, total }) {
   }
   redraw(who)
 }
+
 function redraw(who) {
   const p = byId("pane")
   if (p.classList.contains("shut") || (p.contains(document.activeElement) && /INPUT/.test(document.activeElement.tagName))) {
     return
   }
-  let y = p.scrollTop
-  let k = visited[visited.length - 1]?.key
+  const y = p.scrollTop
+  const k = visited[visited.length - 1]?.key
   if (k === "me" && listener === who) {
     showMyStar()
   } else if (k === "vs") {
@@ -608,8 +609,6 @@ function redraw(who) {
   }
   p.scrollTop = y
 }
-
-
 const musicWords = /\b(music|genre|rap|hip[- ]hop|rock|metal|jazz|punk|song|singer|band|dance|techno|house|folk|blues|electronic|dj)\b/i
 const wikiMemo = new Map()
 

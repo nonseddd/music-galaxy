@@ -41,12 +41,12 @@ const tweaksFor = (s) =>
 
 // numbers are kinda random but it works
 function similarArtists(list, n, ok = () => true) {
-  const sc = new Map();
+  let sc = new Map();
   const mine = new Set(list.map((x) => x[0]));
   const tot = list.reduce((a, x) => a + x[1], 0);
   for (const [artist, w] of list) {
     const m = new Map();
-    const sf = soundOf(artist);
+    let sf = soundOf(artist);
     artist.tags.forEach((t) =>
       (artistsByTag.get(t) || []).forEach((o) =>
         m.set(o, (m.get(o) || 0) + tagWeight[t] ** 2),
@@ -57,7 +57,7 @@ function similarArtists(list, n, ok = () => true) {
         continue;
       }
       let d = 0;
-      const f = soundOf(other);
+      let f = soundOf(other);
       for (let k = 0; k < 6; k++) {
         d += (k === 1 ? 0.15 : 1) * (f[k] - sf[k]) ** 2;
       }
@@ -90,19 +90,20 @@ function similarArtists(list, n, ok = () => true) {
     .slice(0, n)
     .map((x) => x[0]);
 }
+
 function placeStar(set) {
   const l = set.list.map(([s, w, c]) => [s, c ?? w]);
   if (!l.length) {
     return (set.home = null);
   }
-  let by = new Map();
+  const by = new Map();
   let t = 0;
   l.forEach(([s, w]) => {
     by.set(s.g, (by.get(s.g) || 0) + w);
     t += w;
   });
   const share = [...by].map(([k, w]) => [k, w / t]).sort((a, b) => b[1] - a[1]);
-  const hg = share[0][0];
+  let hg = share[0][0];
   let x = 0;
   let y = 0;
   let n = 0;
@@ -122,7 +123,7 @@ function placeStar(set) {
   for (let r = 0; r < 16; r += 0.8) {
     let hit = null;
     for (let a = 0; a < 6.28 && !hit; a += 0.5) {
-      const p = [x + Math.cos(a) * r, y + Math.sin(a) * r];
+      let p = [x + Math.cos(a) * r, y + Math.sin(a) * r];
       if (
         nb.every(
           (artist) => Math.hypot(artist.ox - p[0], artist.oy - p[1]) > 2.6,
@@ -205,11 +206,11 @@ const makeSet = (label, names) => ({
     )
     .filter((x) => x[0]),
 });
-
 function selectSet(i) {
   listener.i = i;
   homeStar = (listener.sets[i] && placeStar(listener.sets[i])) || null;
 }
+
 
 // remember artists people remove from their star
 const recall = (key, fallback) => {
@@ -220,7 +221,6 @@ const recall = (key, fallback) => {
     return fallback;
   }
 };
-
 const store = (key, value) => {
   try {
     localStorage.setItem(key, JSON.stringify(value));
@@ -230,7 +230,6 @@ const store = (key, value) => {
 };
 
 const removedKey = () => 'galaxy-skip-' + normalize(listener.user);
-
 const removedArtists = () => {
   return recall(removedKey(), []);
 };
@@ -246,8 +245,9 @@ function setRemoved(s, on) {
   store(removedKey(), l);
 }
 
+
 function applySkips() {
-  let l = new Set(removedArtists());
+  const l = new Set(removedArtists());
   listener.sets.forEach((t) => {
     const k = t.list.filter((x) => !l.has(x[0].name));
     if (k.length) {
@@ -299,6 +299,7 @@ function toggleArtist(s) {
   homeStar = t.home;
   savePicks();
 }
+
 const savePicks = () => {
   if (listener.mine) {
     store(
@@ -307,4 +308,3 @@ const savePicks = () => {
     );
   }
 };
-
