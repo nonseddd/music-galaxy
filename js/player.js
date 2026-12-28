@@ -28,9 +28,9 @@ async function findSongs(s) {
   if (songCache.has(s)) {
     return songCache.get(s);
   }
+  // no media=music in here, Apple sends iphones to the Music app if you ask for that
   const d = await loadJsonp(
-    'https://itunes.apple.com/search?' +
-      new URLSearchParams({ term: s.name, media: 'music', entity: 'song', attribute: 'artistTerm', limit: 30 })
+    'https://itunes.apple.com/search?' + new URLSearchParams({ term: s.name, entity: 'song', attribute: 'artistTerm', limit: 30 })
   );
   const k = lettersOnly(s.name);
   const l = d.results.filter(x => x.previewUrl);
@@ -45,7 +45,7 @@ function showOnLockScreen(song) {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: song.trackName,
       artist: song.artistName,
-      artwork: [{ src: song.artworkUrl100, sizes: '100x100' }],
+      artwork: song.artworkUrl100 ? [{ src: song.artworkUrl100, sizes: '100x100' }] : [],
     });
   }
 }
@@ -61,6 +61,9 @@ async function playSong(artist, step = 0) {
   player.s = artist;
   player.on = false;
   player.a.pause();
+  // iphones only allow sound that starts from a tap, and by the time the song is found the tap is over
+  player.a.removeAttribute('src');
+  player.a.load();
   player.note = 'Finding a song…';
   player.t = null;
   updatePlayer();

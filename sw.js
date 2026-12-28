@@ -20,7 +20,8 @@ async function answer(event) {
     return old;
   }
   try {
-    const fresh = await fetch(event.request);
+    // the page itself always gets checked, so updates show up on the next refresh
+    const fresh = await fetch(event.request, event.request.mode === 'navigate' ? { cache: 'no-cache' } : {});
     if (fresh.ok) {
       event.waitUntil(save(event.request, fresh.clone()));
     }
