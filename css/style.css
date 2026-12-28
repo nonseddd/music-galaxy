@@ -817,7 +817,8 @@ details .chips {
 }
 .seg button {
   flex: 1;
-  padding: 6px 4px;
+  padding: 6px 2px;
+  font-size: 15px;
 }
 .seg [aria-pressed="true"] {
   background: #ffc98326;

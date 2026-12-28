@@ -43,6 +43,7 @@ function openLink() {
       browse: showBrowse,
       about: showAbout,
       picture: showShareCard,
+      footprint: showFootprintCard,
       compare: showCompare,
       years: () => showYears(),
       played: () => showPlayed(),

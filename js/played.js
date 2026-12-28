@@ -63,22 +63,36 @@ function neverPlayed(been) {
     .sort((a, b) => close(b) - close(a));
 }
 
+// all of them, or just the year that's picked
+function playsIn(years) {
+  if (!years.some(y => y.year === litYear)) {
+    litYear = 0;
+  }
+  return addUp(years.filter(y => !litYear || y.year === litYear).flatMap(y => y.l.map(a => [a.n, a.c])));
+}
+
+const genresIn = plays => new Set([...plays.keys()].map(artist => genres[artist.g].n));
+const footprint = plays => `${num(plays.size)} artists in ${genresIn(plays).size} of ${genres.length} genres`;
+
+function lightMore(who) {
+  const plays = playedSoFar(who.reader);
+  lightUp(plays);
+  byId('sub').textContent = footprint(plays);
+}
+
 function showPlayed(move = true) {
   const who = listener;
   if (!who.reader) {
     return showMyStar();
   }
   const years = historyOf(who);
-  if (!years.some(y => y.year === litYear)) {
-    litYear = 0;
-  }
-  const picked = years.filter(y => !litYear || y.year === litYear);
-  const plays = who.years ? addUp(picked.flatMap(y => y.l.map(a => [a.n, a.c]))) : playedSoFar(who.reader);
-  const been = new Set([...plays.keys()].map(artist => genres[artist.g].n));
-  const never = neverPlayed(been);
-  const [, far, farPlays] = furthestFromHome(plays);
+  const plays = who.years ? playsIn(years) : playedSoFar(who.reader);
+  const been = genresIn(plays);
+  // these are only right once everything has been read
+  const never = who.years ? neverPlayed(been) : [];
+  const [, far, farPlays] = who.years ? furthestFromHome(plays) : [];
   showPanel(
-    { title: 'Everything you’ve played', sub: `${num(plays.size)} artists in ${been.size} of ${genres.length} genres` },
+    { title: 'Everything you’ve played', sub: footprint(plays) },
     ...readingNote(who),
     ...(who.years && years.length > 1
       ? [
@@ -97,6 +111,7 @@ function showPlayed(move = true) {
         ]
       : []),
     smallText('Every star you’ve played is lit, and brighter means more plays. Zoom in to see who they are.'),
+    ...(who.years ? [element('p', { className: 'chips' }, button('Make a picture', showFootprintCard, 'go'))] : []),
     ...(far
       ? [
           section(
@@ -120,7 +135,7 @@ function showPlayed(move = true) {
           ),
         ]
       : []),
-    section('Arm by arm', ...armRows(been, 'played'))
+    ...(who.years ? [section('Arm by arm', ...armRows(been, 'played'))] : [])
   );
   lightUp(plays);
   remember({ page: 'played' });

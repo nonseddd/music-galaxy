@@ -68,7 +68,7 @@ async function readHistory(who) {
           shown = n;
           refreshHistory();
         } else if (location.hash === '#page=played') {
-          lightUp(playedSoFar(r));
+          lightMore(who);
         }
       }
     );
