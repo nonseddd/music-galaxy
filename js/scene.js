@@ -114,7 +114,7 @@ function setupWebGL() {
       `
   attribute vec4 p,q;
   attribute vec3 c;
-  uniform float T,Z,K,F,E;
+  uniform float T,Z,K,F,E,N;
   varying vec4 v;
   varying float g;
   void main(){
@@ -123,7 +123,7 @@ function setupWebGL() {
     gl_Position=pj(vec3(w2,q.x));
     float w=gl_Position.w;
     float h=fract(sin(dot(p.xy+p.zw,vec2(12.9898,78.233)))*43758.5453),fl=pow(max(0.,sin(T*(.12+h*.3)+h*400.)),90.);
-    float s=q.z*(1.+fl*1.6)*Z/w*2.6,lo=K*(1.25+q.z*.5);
+    float s=q.z*(1.+fl*1.6)*Z/w*2.6,lo=K*(1.25+q.z*.5)*N;
     g=smoothstep(8.,26.,s);
     gl_PointSize=min(max(s,lo),120.*K);
     v=vec4(c,q.w*(.82+.18*sin(T*(1.+h*2.)+h*90.)+fl*1.5)*clamp(s/lo*.8+E,0.,1.));
@@ -618,6 +618,7 @@ function buildStarBuffer() {
 const pulsarReach = 190;
 const pulsarScale = () => 1 + 1.6 * ramp(camera.l, 6.2, 7.7);
 function drawScene(T, dt) {
+  litFade += ((lit ? 1 : 0) - litFade) * Math.min(1, dt * 3);
   const J = pulsarScale();
   const reach = pulsarReach * J;
   const hp = project(0, 0);
@@ -702,7 +703,9 @@ function drawScene(T, dt) {
     gl.uniform3f(cloudProgram.u.G, ...beat.tint);
     gl.uniform1f(
       cloudProgram.u.A,
-      (0.3 + 0.62 * ramp(camera.l, 4.4, 6.6) - 0.34 * ramp(camera.l, 6.9, 7.7)) * (1 - 0.45 * ramp(camera.t, 0.95, 1.35))
+      (0.3 + 0.62 * ramp(camera.l, 4.4, 6.6) - 0.34 * ramp(camera.l, 6.9, 7.7)) *
+        (1 - 0.45 * ramp(camera.t, 0.95, 1.35)) *
+        (1 - 0.8 * litFade)
     );
     gl.clearColor(0, 0, 0, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
@@ -720,14 +723,12 @@ function drawScene(T, dt) {
   gl.uniform1f(starProgram.u.F, phase);
   gl.uniform1f(starProgram.u.Z, (focalLength * viewHeight * dk) / 2);
   gl.uniform1f(starProgram.u.K, dk);
-  gl.uniform1f(starProgram.u.E, 0.3 - 0.2 * ramp(camera.l, 6, 7.6));
+  const glow = 0.3 - 0.2 * ramp(camera.l, 6, 7.6);
+  gl.uniform1f(starProgram.u.E, glow - 0.5 * litFade);
+  gl.uniform1f(starProgram.u.N, 1);
   if (dustCount) {
     bindAttributes(starProgram, dustBuffer, starLayout);
     gl.drawArrays(gl.POINTS, 0, dustCount);
-  }
-  if (starBuffer) {
-    bindAttributes(starProgram, starBuffer, starLayout);
-    gl.drawArrays(gl.POINTS, 0, artists.length);
   }
   if (gasStream.length) {
     if (!reducedMotion) {
@@ -735,6 +736,12 @@ function drawScene(T, dt) {
     }
     bindAttributes(starProgram, flowBuffer, starLayout);
     gl.drawArrays(gl.POINTS, 0, gasStream.length);
+  }
+  if (starBuffer) {
+    bindAttributes(starProgram, starBuffer, starLayout);
+    gl.uniform1f(starProgram.u.E, glow + 0.7 * litFade);
+    gl.uniform1f(starProgram.u.N, 1 + litFade);
+    gl.drawArrays(gl.POINTS, 0, artists.length);
   }
   if (box) {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);

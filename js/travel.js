@@ -44,7 +44,8 @@ function openLink() {
       about: showAbout,
       picture: showShareCard,
       compare: showCompare,
-      years: showYears,
+      years: () => showYears(),
+      played: () => showPlayed(),
       path: () => showPathForm(),
     };
     (pages[page.get('page')] || goHome)();
@@ -167,6 +168,32 @@ function surprise() {
   }
 }
 
+// every arm with its genres inside, and the ones you've been to marked
+const armRows = (been, word) =>
+  arms.map((arm, k) => {
+    const list = genres.map((q, i) => i).filter(i => genres[i].a === k);
+    list.sort((a, b) => genres[b].fame - genres[a].fame);
+    const n = list.filter(i => been.has(genres[i].n)).length;
+    const dot = element('i');
+    dot.style.background = armColors[k];
+    return element(
+      'details',
+      {},
+      element(
+        'summary',
+        {},
+        dot,
+        arm,
+        element('span', { textContent: n ? `${n} of ${list.length} ${word}` : list.length + ' genres' })
+      ),
+      element(
+        'div',
+        { className: 'chips' },
+        ...list.map(i => button(genres[i].n, () => showGenre(i), been.has(genres[i].n) ? 'seen' : ''))
+      )
+    );
+  });
+
 function showBrowse() {
   selectedArtist = null;
   const seen = new Set(seenGenres());
@@ -182,32 +209,7 @@ function showBrowse() {
     ),
     ...(saved.length ? [section('Saved for later', expandableChips(saved))] : []),
     ...(recent.length ? [section('Where you just were', artistChips(recent))] : []),
-    section(
-      'Genres',
-      ...arms.map((arm, k) => {
-        const list = genres.map((q, i) => i).filter(i => genres[i].a === k);
-        list.sort((a, b) => genres[b].fame - genres[a].fame);
-        const been = list.filter(i => seen.has(genres[i].n)).length;
-        const dot = element('i');
-        dot.style.background = armColors[k];
-        return element(
-          'details',
-          {},
-          element(
-            'summary',
-            {},
-            dot,
-            arm,
-            element('span', { textContent: been ? `${been} of ${list.length} seen` : list.length + ' genres' })
-          ),
-          element(
-            'div',
-            { className: 'chips' },
-            ...list.map(i => button(genres[i].n, () => showGenre(i), seen.has(genres[i].n) ? 'seen' : ''))
-          )
-        );
-      })
-    ),
+    section('Genres', ...armRows(seen, 'seen')),
     element('section', { className: 'chips' }, button('Show me around', startTour), button('How this works', showAbout))
   );
   remember({ page: 'browse' });

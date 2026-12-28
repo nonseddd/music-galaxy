@@ -24,13 +24,13 @@ const soundBars = (f, o) =>
 const artistChips = l =>
   element('div', { className: 'chips' }, ...l.map(artist => button(artist.name, () => showArtist(artist))));
 
-const expandableChips = (l, n = 8, step = 40) => {
-  let c = artistChips(l.slice(0, n));
+const expandableChips = (l, n = 8, step = 40, make = artistChips) => {
+  let c = make(l.slice(0, n));
   const b = element('div', {}, c);
   if (l.length > n) {
     const more = button('Show more', () => {
       let a = c.childElementCount;
-      c.append(...artistChips(l.slice(a, a + step)).children);
+      c.append(...make(l.slice(a, a + step)).children);
       if (c.childElementCount >= l.length) {
         more.remove();
       }
@@ -45,6 +45,9 @@ const pane = byId('pane');
 
 function showPanel({ title, sub = '', star, full }, ...content) {
   trail = null;
+  if (lit) {
+    lightsOff();
+  }
   updateCompareButton();
   byId('title').replaceChildren(title);
   byId('sub').textContent = sub;
@@ -400,7 +403,9 @@ function showMyStar(msg = '') {
       { className: 'chips' },
       button('Share my star', showShareCard, 'go'),
       button('Compare with a friend', showCompare),
-      ...(listener.reader ? [button('Through the years', showYears)] : [])
+      ...(listener.reader
+        ? [button('Through the years', () => showYears()), button('Everything you’ve played', () => showPlayed())]
+        : [])
     ),
     section('Where you listen', genreBars(homeStar.share)),
     section('Your top artists', topArtists(t.list), ...(rest.length ? [expandableChips(rest, 8)] : [])),

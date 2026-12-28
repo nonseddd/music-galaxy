@@ -284,13 +284,17 @@ function pickFamous(dt) {
   famousHere = [];
   for (const [i] of visibleGenres) {
     for (const artist of artistsByGenre[i]) {
+      if (lit && !lit.has(artist)) {
+        continue;
+      }
       const p = projectStar(artist);
       if (p && p[0] > 0 && p[0] < viewWidth && p[1] > 0 && p[1] < viewHeight) {
         famousHere.push(artist);
       }
     }
   }
-  famousHere = famousHere.sort((a, b) => b.fame - a.fame).slice(0, 400);
+  famousHere.sort((a, b) => (lit ? lit.get(b) - lit.get(a) : b.fame - a.fame));
+  famousHere.length = Math.min(famousHere.length, 400);
 }
 
 // this got way too long
@@ -327,7 +331,7 @@ function drawOverlay(T, dt) {
   if (trail) {
     drawTrail(T);
   }
-  if (me) {
+  if (me && !lit) {
     drawLines(me, them && myColor);
   }
   if (them) {
@@ -348,7 +352,7 @@ function drawOverlay(T, dt) {
       );
     }
   }
-  if (me && !them) {
+  if (me && !them && !lit) {
     const other = listener.sets[1 - listener.i];
     const was = other && other.home;
     const p = was && projectStar(was);
@@ -464,6 +468,8 @@ function drawOverlay(T, dt) {
       paintLabel(v[0], v[1], v[2], v[3], v[4], a);
     }
   }
-  armNames(ramp(l, 7.0 + farShift, 7.4 + farShift) * (them || trail ? 0.3 : document.body.classList.contains('cine') ? 0.5 : 1));
+  armNames(
+    ramp(l, 7.0 + farShift, 7.4 + farShift) * (them || trail || lit ? 0.3 : document.body.classList.contains('cine') ? 0.5 : 1)
+  );
   ctx.globalAlpha = 1;
 }

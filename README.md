@@ -11,6 +11,7 @@ I had AI compile all the artists and genres and organize them.
 
 If you have a [ListenBrainz](https://listenbrainz.org) account, type your username to see where your listening puts you.
 You can compare your star with a friend's, save a picture of it, and see how it moved through the years.
+There's also a page that lights up every artist you've ever played.
 Last.fm and Spotify users can [import their history](https://listenbrainz.org/settings/import/) first.
 
 ## Running it

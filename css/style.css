@@ -811,10 +811,12 @@ details .chips {
 }
 .seg {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 .seg button {
   flex: 1;
+  padding: 6px 4px;
 }
 .seg [aria-pressed="true"] {
   background: #ffc98326;

@@ -285,6 +285,10 @@ function showAbout() {
         'One star for every year you’ve been listening, joined up in order. It’s under My star. The first time takes a minute, because it reads every play.',
       ],
       [
+        'Everything you’ve played',
+        'Also under My star. It lights up every artist you’ve ever played and dims the rest, so you can see where you’ve been and where you haven’t.',
+      ],
+      [
         'Paths',
         'Pick two artists and it hops between genres that have artists in common. It picks ones who sound alike and share tags, so every step is small.',
       ],
