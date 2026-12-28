@@ -179,6 +179,15 @@ const examplePaths = [
   ['Nirvana', 'Burna Boy'],
 ];
 
+// changes at midnight, same one for everybody
+function todaysPath() {
+  const day = Math.floor((Date.now() / 6e4 - new Date().getTimezoneOffset()) / 1440);
+  const famous = artists.slice(0, 300);
+  const from = famous[(day * 37) % 300];
+  const others = famous.filter(artist => genres[artist.g].a !== genres[from.g].a);
+  return [from, others[(day * 101) % others.length]];
+}
+
 function artistInput(label, value = '') {
   const input = element('input', { placeholder: label, autocomplete: 'off', spellcheck: false, enterKeyHint: 'go', value });
   const list = element('div', { className: 'hits', id: 'hits-' + label.toLowerCase() });

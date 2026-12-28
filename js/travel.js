@@ -196,6 +196,7 @@ const armRows = (been, word) =>
 
 function showBrowse() {
   selectedArtist = null;
+  const [from, to] = todaysPath();
   const seen = new Set(seenGenres());
   const saved = savedArtists().map(findArtist).filter(Boolean);
   const recent = [...new Set(travelled)].slice(-8).reverse();
@@ -206,6 +207,12 @@ function showBrowse() {
       { className: 'chips' },
       button('Surprise me', surprise, 'go'),
       button('Make a path', () => showPathForm())
+    ),
+    element(
+      'button',
+      { className: 'trip', onclick: () => showPath(from, to) },
+      element('b', { textContent: `${from.name} to ${to.name}` }),
+      element('span', { textContent: 'Today’s path, same for everyone' })
     ),
     ...(saved.length ? [section('Saved for later', expandableChips(saved))] : []),
     ...(recent.length ? [section('Where you just were', artistChips(recent))] : []),

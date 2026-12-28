@@ -56,6 +56,10 @@ function showPanel({ title, sub = '', star, full }, ...content) {
   byId('face').style.background = star ? `radial-gradient(#fff 8%, ${star} 24%, #0000 70%)` : '';
   byId('body').replaceChildren(...content);
   byId('body').scrollTop = 0;
+  // whatever was clicked is gone now, so keyboards and screen readers carry on from the title
+  if (document.activeElement === document.body) {
+    byId('title').focus({ preventScroll: true });
+  }
   pane.classList.remove('shut');
   pane.classList.toggle('full', !!full);
   document.body.classList.add('up');
@@ -171,7 +175,6 @@ function showArtist(artist, move = true) {
     listenBox(artist),
     ...(stop >= 0 ? [pathButtons(path, stop)] : []),
     similarSection(artist),
-    aboutArtist(artist),
     element(
       'section',
       {},
@@ -186,6 +189,7 @@ function showArtist(artist, move = true) {
       ),
       ...(mine ? [smallText('In your listening.')] : [])
     ),
+    aboutArtist(artist),
     element(
       'details',
       {},

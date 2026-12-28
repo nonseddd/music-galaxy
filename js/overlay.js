@@ -311,9 +311,9 @@ function drawOverlay(T, dt) {
   let small = viewWidth < 600;
   findVisibleGenres();
   const core = Math.max(ramp(Math.hypot(camera.x, camera.y), 150, 280), ramp(l, 5.9, 6.4));
-  for (let i = trail ? travelled.length : Math.max(1, travelled.length - 14); i < travelled.length; i++) {
+  for (let i = trail ? travelled.length : Math.max(1, travelled.length - 6); i < travelled.length; i++) {
     drawCurve(projectStar(travelled[i - 1]), projectStar(travelled[i]), {
-      a: 0.12 + (0.4 * (i - travelled.length + 15)) / 15,
+      a: 0.12 + (0.4 * (i - travelled.length + 7)) / 7,
       c: '#8ff0ff',
       w: 1.4,
     });

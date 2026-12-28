@@ -40,6 +40,16 @@ async function findSongs(s) {
   return w;
 }
 
+function showOnLockScreen(song) {
+  if (navigator.mediaSession) {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: song.trackName,
+      artist: song.artistName,
+      artwork: [{ src: song.artworkUrl100, sizes: '100x100' }],
+    });
+  }
+}
+
 function pauseSong() {
   player.want = false;
   player.a.pause();
@@ -77,6 +87,7 @@ async function playSong(artist, step = 0) {
   player.t = l[l.position];
   player.note = '';
   player.a.src = player.t.previewUrl;
+  showOnLockScreen(player.t);
   if (player.want) {
     try {
       await player.a.play();
@@ -454,4 +465,11 @@ function listenBox(artist) {
   };
   box.update();
   return box;
+}
+
+// media keys and the buttons on a lock screen
+if (navigator.mediaSession) {
+  navigator.mediaSession.setActionHandler('play', () => togglePlay(player.s));
+  navigator.mediaSession.setActionHandler('pause', pauseSong);
+  navigator.mediaSession.setActionHandler('nexttrack', () => moreLike());
 }
