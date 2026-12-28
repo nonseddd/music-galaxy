@@ -554,6 +554,11 @@ a {
 #pb {
   display: none;
 }
+#body,
+.hits {
+  scrollbar-width: thin;
+  scrollbar-color: #454e6b #0000;
+}
 #body {
   flex: 1;
   overflow-y: auto;

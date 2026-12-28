@@ -184,3 +184,7 @@ async function start() {
   document.fonts?.load('16px Saira');
 }
 start();
+
+if (navigator.serviceWorker && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('sw.js');
+}
