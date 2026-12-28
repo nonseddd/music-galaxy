@@ -4,6 +4,9 @@ A map of about 100,000 artists. Every artist is a star, every genre is a cluster
 Type an artist you like and you land on their star, with similar music around it.
 There's a pulsar in the middle that beats along with whatever song is playing.
 
+You can also make a path from any artist to any other. It goes one similar artist at a time,
+like Drake, JAY-Z, Beastie Boys, Fort Minor, CKY, Pantera, Metallica.
+
 I had AI compile all the artists and genres and organize them.
 
 If you have a [ListenBrainz](https://listenbrainz.org) account, type your username to see where your listening puts you.

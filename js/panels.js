@@ -139,6 +139,8 @@ function showArtist(artist, move = true) {
   selectedArtist = artist;
   lastStar = artist;
   currentTrip = null;
+  const path = trail;
+  const stop = path ? path.stops.findIndex(x => x.star === artist) : -1;
   if (travelled[travelled.length - 1] !== artist) {
     travelled.push(artist);
     if (travelled.length > 40) {
@@ -164,15 +166,21 @@ function showArtist(artist, move = true) {
       ...(scene ? [button(capitalize(scene), () => showScene(artist.g, artist.m))] : [])
     ),
     listenBox(artist),
+    ...(stop >= 0 ? [pathButtons(path, stop)] : []),
     section('Similar artists', artistChips(similarArtists([[artist, 1]], 8))),
     aboutArtist(artist),
     element(
       'section',
       {},
-      button(mine ? 'Remove from my star' : 'Add to my star', () => {
-        toggleArtist(artist);
-        showArtist(artist, false);
-      }),
+      element(
+        'p',
+        { className: 'chips' },
+        button(mine ? 'Remove from my star' : 'Add to my star', () => {
+          toggleArtist(artist);
+          showArtist(artist, false);
+        }),
+        button('Path to another artist', () => showPathForm(artist))
+      ),
       ...(mine ? [smallText('In your listening.')] : [])
     ),
     element(
@@ -189,6 +197,9 @@ function showArtist(artist, move = true) {
       )
     )
   );
+  if (stop >= 0) {
+    trail = { ...path, open: path.stops[stop] };
+  }
   remember({ artist: artist.name });
   if (player.want && player.s !== artist) {
     playSong(artist);

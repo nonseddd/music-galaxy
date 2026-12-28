@@ -284,6 +284,10 @@ function showAbout() {
         'Through the years',
         'One star for every year you’ve been listening, joined up in order. It’s under My star. The first time takes a minute, because it reads every play.',
       ],
+      [
+        'Paths',
+        'Pick two artists and it hops between genres that have artists in common. It picks ones who sound alike and share tags, so every step is small.',
+      ],
       ['The pulsar', 'It beats along with whatever is playing, and takes on the color of that genre.'],
       ['Similar artists', 'Matched by shared genre tags first, then by how the songs sound.'],
       [

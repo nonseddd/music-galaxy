@@ -619,6 +619,9 @@ summary i {
   border-radius: 50%;
 }
 summary span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   margin-left: auto;
   font-weight: 400;
   font-size: 14px;
@@ -746,12 +749,32 @@ details .chips {
   counter-increment: place;
 }
 .top button {
-  grid-template-columns: 22px 1fr auto;
+  grid-template-columns: 22px auto 1fr;
+}
+.top span {
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .top button::before {
   content: counter(place);
   color: var(--gold);
   font-weight: 600;
+}
+.way-form {
+  display: grid;
+  gap: 10px;
+}
+.way-form .hits {
+  z-index: 2;
+}
+.walk {
+  border-left: 3px solid var(--gold);
+  padding-left: 12px;
+}
+.walk .chips {
+  margin-top: 6px;
 }
 .trip {
   display: block;

@@ -1,14 +1,4 @@
 // one star for every year of your listening, joined up into a trail
-let trail = null;
-
-// old years are blue, now is gold
-const timeColors = ['#6fb7ff', '#a99bff', '#f08fd0', '#ffa27a', '#ffd166'].map(hexToRgb);
-function timeColor(k) {
-  const i = Math.min(3, Math.floor(k * 4));
-  const mix = k * 4 - i;
-  return rgbToHex(timeColors[i].map((v, c) => v + (timeColors[i + 1][c] - v) * mix));
-}
-
 function yearsFrom(r) {
   const heard = new Set();
   const years = [];
@@ -48,8 +38,13 @@ function placeYears(years) {
     }
     placed.push({ ...y, star, artists: set.list });
   }
-  placed.forEach((y, i) => (y.color = timeColor((i + 1) / placed.length)));
-  return placed;
+  return placed.map((y, i) => ({
+    ...y,
+    key: 'y' + y.year,
+    name: String(y.year),
+    words: `${y.year}, mostly ${y.artists[0][0].name}`,
+    color: trailColor((i + 1) / placed.length),
+  }));
 }
 
 function savedYears(user) {
@@ -117,19 +112,25 @@ async function readYears(who) {
   who.years = yearsFrom(r);
   saveYears(who);
   updateYears();
-  if (trail && !trail.open && !trail.flying) {
+  if (onYearsPage() && !trail.open && !pane.classList.contains('shut')) {
     seeTrail();
   }
 }
 
-// only touch the page if it's the one on screen
+const onYearsPage = () => location.hash === '#page=years' && !trail?.flying;
+
 function updateYears() {
-  if (trail && !trail.flying && !pane.classList.contains('shut')) {
-    const y = byId('body').scrollTop;
-    const full = pane.classList.contains('full');
-    showYears(false);
-    byId('body').scrollTop = y;
-    pane.classList.toggle('full', full);
+  if (!onYearsPage()) {
+    return;
+  }
+  const y = byId('body').scrollTop;
+  const full = pane.classList.contains('full');
+  const shut = pane.classList.contains('shut');
+  showYears(false);
+  byId('body').scrollTop = y;
+  pane.classList.toggle('full', full);
+  if (shut) {
+    closePanel();
   }
 }
 
@@ -151,7 +152,7 @@ function yearRow(y, open, found) {
   const row = element(
     'details',
     { name: 'year', open },
-    element('summary', {}, dot, String(y.year), element('span', { textContent: genre.n })),
+    element('summary', {}, dot, String(y.year), element('span', { textContent: `${y.artists[0][0].name}, ${genre.n}` })),
     smallText(num(y.total) + ' plays'),
     topArtists(y.artists),
     ...(found.length ? [element('h3', { textContent: 'New to you that year' }), artistChips(found)] : []),
@@ -202,78 +203,20 @@ function showYears(move = true) {
         : [element('p', { id: 'reading', className: 'sm mut', textContent: howFarBack(who.reader) })]),
     ...(who.years && years.length ? [element('p', { textContent: sumUp(years) })] : []),
     ...(years.length > 1 && !reducedMotion
-      ? [element('p', { className: 'chips' }, button('Fly through them', flyYears, 'go'))]
+      ? [
+          element(
+            'p',
+            { className: 'chips' },
+            button('Fly through them', async () => showYears(await flyTrail()), 'go')
+          ),
+        ]
       : []),
     // everything is new in the first year, so skip it there
     element('section', {}, ...years.map((y, i) => yearRow(y, y === open, i && who.years ? y.found : [])).reverse())
   );
-  trail = { years, open, shown: years.length };
+  trail = { stops: years, open, shown: years.length };
   remember({ page: 'years' });
   if (move && years.length) {
     seeTrail();
-  }
-}
-
-const seeTrail = () =>
-  seeAll(
-    trail.years.map(y => y.star),
-    2.6
-  );
-
-async function flyYears() {
-  const mine = trail;
-  closePanel();
-  byId('hud').classList.add('off');
-  mine.flying = true;
-  let there = true;
-  for (const [i, y] of mine.years.entries()) {
-    const words = `${y.year}, ${genres[y.star.g].n}`;
-    mine.shown = i + 1;
-    mine.open = y;
-    there =
-      (await flyTo({ on: y.star, l: Math.log(170), t: 0.5 }, i ? 2.6 : 2.2, [
-        [0, ''],
-        [0.45, words],
-      ])) && (await flyTo({ on: y.star, l: Math.log(130), t: 0.45 }, 1.5, [[0, words]]));
-    if (!there) {
-      break;
-    }
-  }
-  mine.flying = false;
-  showControls(false);
-  if (trail === mine) {
-    mine.open = null;
-    showYears(there);
-  }
-}
-
-function drawTrail(T) {
-  const years = trail.years.slice(0, trail.shown);
-  if (trail.open) {
-    drawLines(trail.open.star, trail.open.color);
-  }
-  years.slice(1).forEach((y, i) => {
-    const from = projectStar(years[i].star);
-    const to = projectStar(y.star);
-    drawCurve(from, to, { a: 0.3, c: y.color, w: 10 });
-    drawCurve(from, to, { a: 1, c: y.color, w: 2.5 });
-    drawCurve(from, to, { a: 1, c: '#ffffff', w: 4, d: [4, 30], s: -T * (reducedMotion ? 0 : 24) });
-  });
-  for (const y of years) {
-    const p = projectStar(y.star);
-    if (p) {
-      const on = y === trail.open;
-      const f = on ? 19 : 15;
-      drawGlow(p[0], p[1], on ? 38 : 25, y.color);
-      // above if there's room, then below, then the sides
-      [
-        [0, -f - 9],
-        [0, f + 9],
-        [f * 2.7, 0],
-        [-f * 2.7, 0],
-      ].some(([x, h]) =>
-        drawLabel('y' + y.year, String(y.year), p[0] + x, p[1] + h, f, { a: 1, c: '#fff4e2', m: 'Michroma, sans-serif' })
-      );
-    }
   }
 }

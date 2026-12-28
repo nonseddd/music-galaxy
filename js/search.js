@@ -92,6 +92,7 @@ function searchBox(input, box, find) {
     box.replaceChildren();
     input.setAttribute('aria-expanded', false);
   };
+  box.close = close;
   const show = () => {
     picked = -1;
     const found = find(input.value);
@@ -148,12 +149,15 @@ function searchBox(input, box, find) {
       input.setAttribute('aria-activedescendant', rows[picked].id);
     }
   };
-  addEventListener('pointerdown', event => {
-    if (!box.contains(event.target) && event.target !== input) {
-      close();
-    }
-  });
 }
+
+addEventListener('pointerdown', event => {
+  for (const box of document.querySelectorAll('.hits')) {
+    if (!box.parentElement.contains(event.target)) {
+      box.close();
+    }
+  }
+});
 
 searchBox(byId('q'), byId('hits'), searchAll);
 searchBox(byId('first'), byId('fh'), text => matchArtists(text, 5).map(artist => artistResult(artist, startAtArtist)));

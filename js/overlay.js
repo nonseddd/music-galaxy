@@ -389,7 +389,7 @@ function drawOverlay(T, dt) {
     if (me) {
       nameTheirArtists(me, '#ffd9a6', l);
     }
-    if (trail?.open) {
+    if (trail?.open?.star.list) {
       nameTheirArtists(trail.open.star, '#ffd9a6', l);
     }
     if (them) {

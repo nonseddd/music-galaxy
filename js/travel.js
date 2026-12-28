@@ -34,17 +34,20 @@ function openLink() {
     showScene(genre, scene);
   } else if (genre >= 0) {
     showGenre(genre);
+  } else if (page.has('from')) {
+    openPathLink(page.get('from'), page.get('to'));
   } else if (page.has('star') || page.has('with')) {
     openStarLink(page.get('star') || '', page.get('with') || '');
   } else {
-    const open = { browse: showBrowse, about: showAbout, picture: showShareCard, compare: showCompare, years: showYears }[
-      page.get('page')
-    ];
-    if (open) {
-      open();
-    } else {
-      goHome();
-    }
+    const pages = {
+      browse: showBrowse,
+      about: showAbout,
+      picture: showShareCard,
+      compare: showCompare,
+      years: showYears,
+      path: () => showPathForm(),
+    };
+    (pages[page.get('page')] || goHome)();
   }
 }
 
@@ -170,7 +173,12 @@ function showBrowse() {
   const recent = [...new Set(travelled)].slice(-8).reverse();
   showPanel(
     { title: 'Browse', sub: seen.size ? `You've been to ${seen.size} of ${genres.length} genres` : 'Pick a kind of music' },
-    button('Surprise me', surprise, 'go'),
+    element(
+      'p',
+      { className: 'chips' },
+      button('Surprise me', surprise, 'go'),
+      button('Make a path', () => showPathForm())
+    ),
     ...(saved.length ? [section('Saved for later', expandableChips(saved))] : []),
     ...(recent.length ? [section('Where you just were', artistChips(recent))] : []),
     section(
