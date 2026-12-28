@@ -200,7 +200,7 @@ function saveStar() {
     sets: listener.sets.map(s => ({
       label: s.label,
       note: s.part == null ? s.note : '',
-      l: s.list.filter(x => !x[3]).map(([artist, , c]) => ({ n: artist.name, c })),
+      l: s.list.filter(x => !x[3]).map(([artist, , c]) => ({ n: artist.name, c, id: musicbrainzIds.get(artist) })),
     })),
     added: addedArtists(listener.sets.map(s => s.list)),
   });

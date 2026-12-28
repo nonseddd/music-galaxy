@@ -167,7 +167,7 @@ function showArtist(artist, move = true) {
     ),
     listenBox(artist),
     ...(stop >= 0 ? [pathButtons(path, stop)] : []),
-    section('Similar artists', artistChips(similarArtists([[artist, 1]], 8))),
+    similarSection(artist),
     aboutArtist(artist),
     element(
       'section',

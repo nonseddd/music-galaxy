@@ -289,7 +289,10 @@ function showAbout() {
         'Pick two artists and it hops between genres that have artists in common. It picks ones who sound alike and share tags, so every step is small.',
       ],
       ['The pulsar', 'It beats along with whatever is playing, and takes on the color of that genre.'],
-      ['Similar artists', 'Matched by shared genre tags first, then by how the songs sound.'],
+      [
+        'Similar artists',
+        'Who gets played together by people on ListenBrainz, mixed with shared genre tags and how the songs sound. Small artists only have tags and sound.',
+      ],
       [
         'Comparing stars',
         'The match is 60% how much your genres overlap (nearby genres count a little), 25% the artists you share, and 15% how your music sounds.',

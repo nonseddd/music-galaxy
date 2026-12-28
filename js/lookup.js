@@ -436,7 +436,13 @@ const setFrom = p => ({
   label: p.label,
   note: p.note,
   list: p.l
-    .map(a => [findArtist(a.n), Math.sqrt(a.c), a.c])
+    .map(a => {
+      const artist = findArtist(a.n);
+      if (artist && a.id) {
+        musicbrainzIds.set(artist, a.id);
+      }
+      return [artist, Math.sqrt(a.c), a.c];
+    })
     .filter(x => x[0])
     .slice(0, 60),
 });

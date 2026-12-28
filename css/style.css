@@ -661,6 +661,14 @@ details .chips {
   font-size: 15px;
   color: var(--mut);
 }
+.fade {
+  animation: fade 0.35s;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
 .song {
   display: flex;
   align-items: center;

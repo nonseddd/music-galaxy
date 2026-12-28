@@ -31,6 +31,21 @@ const tweaksFor = s =>
     )
     .filter(x => x[0]);
 
+// 0 to 1, mostly shared tags and then how the songs sound
+function likeness(a, b) {
+  let shared = 0;
+  for (const t of a.tags) {
+    if (b.tags.includes(t)) {
+      shared += tagWeight[t] ** 2;
+    }
+  }
+  const x = soundOf(a);
+  const y = soundOf(b);
+  const d = Math.sqrt(x.reduce((t, v, k) => t + (k === 1 ? 0.15 : 1) * (v - y[k]) ** 2, 0));
+  const near = a.g === b.g ? 0.2 : a.sec.includes(b.g) || b.sec.includes(a.g) ? 0.08 : 0;
+  return (0.55 * shared) / a.len / b.len + 0.25 * Math.exp(-d / 9) + near;
+}
+
 // numbers are kinda random but it works
 function similarArtists(list, n, ok = () => true) {
   let sc = new Map();

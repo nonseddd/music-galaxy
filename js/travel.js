@@ -123,9 +123,10 @@ function moreLike() {
   if (!c) {
     return surprise();
   }
-  const l = similarArtists([[c, 1]], 60, artist => notSeenYet(artist) && artist.fame >= 26);
-  if (l[0]) {
-    showArtist(l[0]);
+  const isNew = artist => notSeenYet(artist) && artist.fame >= 26;
+  const next = fanPicks.get(c)?.find(isNew) || similarArtists([[c, 1]], 1, isNew)[0];
+  if (next) {
+    showArtist(next);
   } else {
     different();
   }
