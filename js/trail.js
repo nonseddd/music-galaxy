@@ -16,7 +16,7 @@ const seeTrail = () =>
   );
 
 // visits every stop in order, then says whether it got to the end
-async function flyTrail() {
+async function flyTrail(onStop) {
   const mine = trail;
   let there = true;
   closePanel();
@@ -25,6 +25,7 @@ async function flyTrail() {
   for (const [i, stop] of mine.stops.entries()) {
     mine.shown = i + 1;
     mine.open = stop;
+    onStop?.(stop);
     there =
       (await flyTo({ on: stop.star, l: Math.log(170), t: 0.5 }, i ? 2.6 : 2.2, [
         [0, ''],

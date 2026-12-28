@@ -38,6 +38,8 @@ function sumUp(years) {
     : `From ${first} in ${years[0].year} to ${last} in ${years[years.length - 1].year}.`;
 }
 
+const lightYear = y => lightUp(addUp(y.l.map(a => [a.n, a.c])));
+
 function yearRow(y, open, found) {
   const genre = genres[y.star.g];
   const dot = element('i');
@@ -55,10 +57,12 @@ function yearRow(y, open, found) {
   row.ontoggle = () => {
     if (row.open && trail.open !== y) {
       trail.open = y;
+      lightYear(y);
       row.scrollIntoView({ behavior: 'smooth' });
       flyTo({ on: y.star, l: Math.log(120) }, 2);
     } else if (!row.open && trail.open === y) {
       trail.open = null;
+      lightsOff();
     }
   };
   return row;
@@ -82,7 +86,7 @@ function showYears(move = true) {
           element(
             'p',
             { className: 'chips' },
-            button('Fly through them', async () => showYears(await flyTrail()), 'go')
+            button('Fly through them', async () => showYears(await flyTrail(lightYear)), 'go')
           ),
         ]
       : []),
@@ -90,6 +94,9 @@ function showYears(move = true) {
     element('section', {}, ...years.map((y, i) => yearRow(y, y === open, i && who.years ? y.found : [])).reverse())
   );
   trail = { stops: years, open, shown: years.length };
+  if (open) {
+    lightYear(open);
+  }
   remember({ page: 'years' });
   if (move && years.length) {
     seeTrail();

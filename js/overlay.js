@@ -222,10 +222,11 @@ function drawSpaceEffects(T, dt) {
   }
 }
 
-// names shouldn't hide behind the buttons
+// names shouldn't hide behind the buttons or the captions
 let hudBoxes = [];
 function measureHud() {
-  const parts = ['top', 'where', 'ctl', 'open', 'dock', 'pane'].map(id => byId(id).getBoundingClientRect());
+  const flying = document.body.classList.contains('cine');
+  const parts = (flying ? ['cap'] : ['top', 'where', 'ctl', 'open', 'dock', 'pane']).map(id => byId(id).getBoundingClientRect());
   hudBoxes = started ? parts.filter(r => r.width).map(r => [r.left, r.top, r.right, r.bottom]) : [];
 }
 
