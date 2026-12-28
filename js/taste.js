@@ -2,7 +2,6 @@ let artistsByTag = new Map();
 let tagWeight = [];
 const genreLink = (a, b) =>
   genreLinks.get(a < b ? a * 1000 + b : b * 1000 + a) || 0;
-
 function indexTags() {
   artistsByTag = new Map();
   for (const s of artists) {
@@ -23,6 +22,7 @@ function indexTags() {
   }
 }
 
+
 // the tags get these wrong
 const manualTweaks = [
   ['KanKan', 'Yeat', 0.5],
@@ -41,7 +41,7 @@ const tweaksFor = (s) =>
 
 // numbers are kinda random but it works
 function similarArtists(list, n, ok = () => true) {
-  let sc = new Map();
+  const sc = new Map();
   const mine = new Set(list.map((x) => x[0]));
   const tot = list.reduce((a, x) => a + x[1], 0);
   for (const [artist, w] of list) {
@@ -95,7 +95,7 @@ function placeStar(set) {
   if (!l.length) {
     return (set.home = null);
   }
-  const by = new Map();
+  let by = new Map();
   let t = 0;
   l.forEach(([s, w]) => {
     by.set(s.g, (by.get(s.g) || 0) + w);
@@ -155,7 +155,7 @@ function suggestTrips(set) {
   const h = set.home;
   const have = new Map(h.share);
   const us = h.share.map((x) => x[0]);
-  let o = genres
+  const o = genres
     .map((_, c) => {
       if ((have.get(c) || 0) > 0.02) {
         return [0, c];
@@ -220,6 +220,7 @@ const recall = (key, fallback) => {
     return fallback;
   }
 };
+
 const store = (key, value) => {
   try {
     localStorage.setItem(key, JSON.stringify(value));
@@ -227,7 +228,9 @@ const store = (key, value) => {
     console.warn('Could not save ' + key, error);
   }
 };
+
 const removedKey = () => 'galaxy-skip-' + normalize(listener.user);
+
 const removedArtists = () => {
   return recall(removedKey(), []);
 };
@@ -244,7 +247,7 @@ function setRemoved(s, on) {
 }
 
 function applySkips() {
-  const l = new Set(removedArtists());
+  let l = new Set(removedArtists());
   listener.sets.forEach((t) => {
     const k = t.list.filter((x) => !l.has(x[0].name));
     if (k.length) {
@@ -296,7 +299,6 @@ function toggleArtist(s) {
   homeStar = t.home;
   savePicks();
 }
-
 const savePicks = () => {
   if (listener.mine) {
     store(
@@ -305,3 +307,4 @@ const savePicks = () => {
     );
   }
 };
+

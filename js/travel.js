@@ -19,7 +19,7 @@ function remember(key, go) {
 
 function goBack() {
   visited.pop();
-  const v = visited.pop();
+  let v = visited.pop();
   if (v) {
     v.go();
   } else {
@@ -29,6 +29,8 @@ function goBack() {
   }
   updateDock();
 }
+
+
 function updateDock() {
   byId("bk").disabled =
     visited.length < 2 && byId("pane").classList.contains("shut");
@@ -59,7 +61,7 @@ function moreLike() {
 }
 
 function different() {
-  const c = startStar();
+  let c = startStar();
   if (!c) {
     return surprise();
   }
@@ -79,14 +81,14 @@ function different() {
   if (!o.length) {
     return surprise();
   }
-  let i = o[Math.floor(Math.random() * o.length)][1];
+  const i = o[Math.floor(Math.random() * o.length)][1];
   let b = artistsByGenre[i]
     .filter(
       (artist) =>
         notSeenYet(artist) && artist.fame >= 40 && artist.sec.includes(c.g),
     )
     .slice(0, 6);
-  const l = b.length ? b : artistsByGenre[i].filter(notSeenYet).slice(0, 6);
+  let l = b.length ? b : artistsByGenre[i].filter(notSeenYet).slice(0, 6);
   if (l.length) {
     showArtist(l[Math.floor(Math.random() * l.length)]);
   } else {
@@ -125,7 +127,7 @@ function showBrowse() {
       "section",
       {},
       ...arms.map((a, k) => {
-        let l = genres
+        const l = genres
           .map((q, i) => [q, i])
           .filter((x) => x[0].a === k)
           .sort(
@@ -184,9 +186,8 @@ function showBrowse() {
   );
 }
 
-let currentPlace = -2;
+let currentPlace = -9;
 let placeTimer = 0;
-
 function updatePlace(dt) {
   if ((placeTimer -= dt) > 0) {
     return;
@@ -202,13 +203,20 @@ function updatePlace(dt) {
         b = i;
       }
     });
+    if (b < 0 && camera.l < 6.3 && Math.hypot(camera.x, camera.y) < 150) {
+      b = -2;
+    }
   }
   if (b === currentPlace) {
     return;
   }
   currentPlace = b;
   byId("where").textContent =
-    b < 0 ? "Whole galaxy" : arms[genres[b].a] + " › " + genres[b].n;
+    b === -2
+      ? "The pulsar"
+      : b < 0
+        ? "Whole galaxy"
+        : arms[genres[b].a] + " › " + genres[b].n;
 }
 
 const hintCount = () => {
@@ -216,9 +224,10 @@ const hintCount = () => {
 };
 
 function countHint() {
-  let n = hintCount() + 1;
+  const n = hintCount() + 1;
   store("galaxy-hints", n);
   if (n > 2) {
     byId("hint").hidden = true;
   }
 }
+

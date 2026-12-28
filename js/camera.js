@@ -14,6 +14,7 @@ const worldX = (artist) => {
     return genre.x + artist.ox * genre.c - artist.oy * genre.s;
 };
 
+
 const worldY = (artist) => {
     let genre = genres[artist.g];
     return genre.y + artist.ox * genre.s + artist.oy * genre.c;
@@ -40,12 +41,13 @@ let offsetY = 0;
 let currentFlight = null;
 let started = false;
 let farShift = 0;
-
-const tiltForZoom = (l) => {
+const leanAmount = (l, r) => ramp(r, 230, 60) * ramp(l, 6.9, 5.7);
+const tiltForZoom = (l, r = Math.hypot(camera.x, camera.y)) => {
     const k = ramp(l, Math.log(90), Math.log(1900) + farShift);
-    return 0.3 + 0.62 * k * k;
+    const t = 0.3 + 0.62 * k * k;
+    return t + (1.08 - t) * leanAmount(l, r);
 };
-
+let leaning = false;
 let cosTurn = 1;
 let sinTurn = 0;
 let cosTilt = 1;
@@ -67,10 +69,10 @@ function updateCamera() {
 
 // math. dont touch
 function project(x, y, z = 0) {
-    const a = x - camera.x;
-    const b = y - camera.y;
-    let X = a * cosTurn + b * sinTurn;
-    let Y = b * cosTurn - a * sinTurn;
+    let a = x - camera.x;
+    let b = y - camera.y;
+    const X = a * cosTurn + b * sinTurn;
+    const Y = b * cosTurn - a * sinTurn;
     const w = cameraDistance + Y * sinTilt - z * cosTilt;
     if (w < 1) {
         return null;
@@ -83,8 +85,6 @@ function project(x, y, z = 0) {
         (focalLength * viewHeight) / 2 / w,
     ];
 }
-
-
 const projectStar = (artist) =>
     project(worldX(artist), worldY(artist), artist.z || 0);
 
@@ -95,14 +95,13 @@ function unproject(x, y) {
     if (q < 0.05) {
         return null;
     }
-    let Y = (v * cameraDistance) / q;
+    const Y = (v * cameraDistance) / q;
     const X = u * (cameraDistance + Y * sinTilt);
     return [
         camera.x + X * cosTurn - Y * sinTurn,
         camera.y + X * sinTurn + Y * cosTurn,
     ];
 }
-
 
 const isWideScreen = () => innerWidth > 760;
 const homeDistance = () => (isWideScreen() ? 1.34 : 1.84) * galaxyRadius;
@@ -122,7 +121,7 @@ function flyTo(to, sec = 2.6, caps) {
     const a = {
         ...camera,
     };
-    let b = {
+    const b = {
         ...camera,
         ...to,
     };
@@ -131,7 +130,7 @@ function flyTo(to, sec = 2.6, caps) {
         b.y = worldY(to.on);
     }
     if (to.t === undefined) {
-        b.t = tiltForZoom(b.l);
+        b.t = tiltForZoom(b.l, Math.hypot(b.x, b.y));
     }
     const far = Math.hypot(b.x - a.x, b.y - a.y);
     const up = Math.max(0, Math.log(far * 1.15 + 1) - Math.max(a.l, b.l));
@@ -154,14 +153,13 @@ function flyTo(to, sec = 2.6, caps) {
         }
     });
 }
-
 function stepFlight(dt) {
     const artist = currentFlight;
     if (!artist) {
         return;
     }
     artist.n += dt / (artist.sec || 1e-6);
-    const k = Math.min(1, artist.n);
+    let k = Math.min(1, artist.n);
     const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
     if (artist.on) {
         artist.b.x = worldX(artist.on);
@@ -187,6 +185,7 @@ function stepFlight(dt) {
         artist.ok(true);
     }
 }
+
 const stopFlight = () => {
     if (currentFlight) {
         const f = currentFlight;
@@ -195,6 +194,7 @@ const stopFlight = () => {
         f.ok(false);
     }
 };
+
 
 let isDragging = false;
 function driftGenres(dt) {
@@ -226,9 +226,9 @@ function driftGenres(dt) {
     phase += d;
     rotateGenres();
     if (!currentFlight && !isDragging && started) {
-        const a = dt * 0.016 * ramp(camera.l, 6, 7.4);
+        let a = dt * 0.016 * ramp(camera.l, 6, 7.4);
         const c = Math.cos(a);
-        let s = Math.sin(a);
+        const s = Math.sin(a);
         const x = camera.x;
         camera.w += a;
         camera.x = x * c - camera.y * s;

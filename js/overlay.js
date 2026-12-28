@@ -4,7 +4,7 @@ let labelBoxes = [];
 
 function drawLabel(key, t, x, y, f, o) {
   ctx.font = `${f}px ${o.m || 'Saira, sans-serif'}`;
-  let w = ctx.measureText(t).width / 2 + 4;
+  const w = ctx.measureText(t).width / 2 + 4;
   const h = f * 0.62;
   const b = [x - w, y - h, x + w, y + h];
   let ok = b[2] > 0 && b[0] < viewWidth && b[3] > 0 && b[1] < viewHeight && o.a > 0.02;
@@ -17,9 +17,9 @@ function drawLabel(key, t, x, y, f, o) {
   }
   return ok;
 }
+
 let shownLabels = new Map();
 let lastLabels = new Map();
-
 function paintLabel(t, x, y, f, o, a) {
   ctx.globalAlpha = a;
   ctx.font = `${f}px ${o.m || 'Saira, sans-serif'}`;
@@ -33,27 +33,26 @@ function paintLabel(t, x, y, f, o, a) {
   ctx.fillText(t, x, y);
 }
 
-
 function armNames(a) {
   if (a < 0.02) {
     return;
   }
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  let f = Math.max(12, Math.min(21, viewWidth / 62));
+  const f = Math.max(12, Math.min(21, viewWidth / 62));
   ctx.font = `${f}px Michroma, sans-serif`;
   armPaths.forEach((p, i) => {
     let q = p
       .filter((_, j) => j > 60)
       .map((v) => {
-        let r = Math.hypot(...v);
+        const r = Math.hypot(...v);
         return project(v[0] * (1 + 62 / r), v[1] * (1 + 62 / r));
       })
       .filter(Boolean);
     const n = arms[i];
-    let tw = ctx.measureText(n).width;
-    let mid = q[Math.floor(q.length * 0.62)];
-    let ahead = q[Math.floor(q.length * 0.62) + 3];
+    const tw = ctx.measureText(n).width;
+    const mid = q[Math.floor(q.length * 0.62)];
+    const ahead = q[Math.floor(q.length * 0.62) + 3];
     if (!ahead) {
       return;
     }
@@ -79,10 +78,10 @@ function armNames(a) {
         j++;
       }
       const k = (d - len[j - 1]) / (len[j] - len[j - 1] || 1);
-      let A = q[j - 1];
+      const A = q[j - 1];
       const B = q[j];
       const after = q[Math.min(q.length - 1, j + 3)];
-      let before = q[Math.max(0, j - 4)];
+      const before = q[Math.max(0, j - 4)];
       ctx.save();
       ctx.translate(A[0] + (B[0] - A[0]) * k, A[1] + (B[1] - A[1]) * k);
       ctx.rotate(Math.atan2(after[1] - before[1], after[0] - before[0]));
@@ -98,7 +97,7 @@ function armNames(a) {
 }
 
 function drawGlow(x, y, r, c, a = 1) {
-  let q = ctx.createRadialGradient(x, y, 0, x, y, r);
+  const q = ctx.createRadialGradient(x, y, 0, x, y, r);
   q.addColorStop(0, '#fff');
   q.addColorStop(0.14, c);
   q.addColorStop(1, '#0000');
@@ -112,7 +111,7 @@ function drawCurve(p, q, o) {
     return;
   }
   const mx = (p[0] + q[0]) / 2;
-  let my = (p[1] + q[1]) / 2;
+  const my = (p[1] + q[1]) / 2;
   ctx.globalAlpha = o.a;
   ctx.strokeStyle = o.c;
   ctx.lineWidth = o.w || 1.2;
@@ -124,7 +123,6 @@ function drawCurve(p, q, o) {
   ctx.stroke();
   ctx.setLineDash([]);
 }
-
 
 let visibleGenres = [];
 
@@ -169,8 +167,8 @@ function drawSpaceEffects(T, dt) {
       );
     }
     const R = Math.hypot(viewWidth, viewHeight) * 0.62;
-    const cx = (viewWidth / 2) * (1 + offsetX);
-    const cy = viewHeight / 2;
+    let cx = (viewWidth / 2) * (1 + offsetX);
+    let cy = viewHeight / 2;
     ctx.lineCap = 'round';
     for (const w of streaks) {
       w[1] += dt * (0.25 + speed * 0.35) * (0.3 + w[1]);
@@ -179,7 +177,7 @@ function drawSpaceEffects(T, dt) {
         w[0] = Math.random() * 6.28;
       }
       const r = w[1] * w[1] * R + 30;
-      const l = r * (0.05 + speed * 0.07);
+      let l = r * (0.05 + speed * 0.07);
       const c = Math.cos(w[0]);
       const s = Math.sin(w[0]);
       ctx.globalAlpha = a * 0.55 * w[1];
@@ -240,7 +238,7 @@ function drawOverlay(T, dt) {
   labelBoxes = [];
   shownLabels = new Map();
   const l = camera.l;
-  const small = viewWidth < 600;
+  let small = viewWidth < 600;
   findVisibleGenres();
   const core = Math.max(ramp(Math.hypot(camera.x, camera.y), 150, 280), ramp(l, 5.9, 6.4));
   for (let i = Math.max(1, travelled.length - 14); i < travelled.length; i++) {
@@ -253,9 +251,12 @@ function drawOverlay(T, dt) {
   if (player.on && player.s) {
     const p = projectStar(player.s);
     if (p && !reducedMotion) {
-      for (let k = 0; k < 3; k++) {
-        const e = (T * 0.8 + k / 3) % 1;
-        ctx.globalAlpha = 0.7 * (1 - e);
+      for (const q of beat.rings) {
+        const e = (q[0] - 30) / 760 / 1.1;
+        if (e < 0 || e > 1) {
+          continue;
+        }
+        ctx.globalAlpha = 0.75 * (1 - e);
         ctx.strokeStyle = '#8ff0ff';
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -265,10 +266,10 @@ function drawOverlay(T, dt) {
     }
   }
   if (homeStar) {
-    const h = projectStar(homeStar);
+    let h = projectStar(homeStar);
     homeStar.list.forEach((other, i) => {
       const k = homeStar.k[i];
-      const c = friend ? myColor : genres[other.g].hex;
+      let c = friend ? myColor : genres[other.g].hex;
       drawCurve(h, projectStar(other), {
         a: 0.07 + 0.8 * k,
         c,
@@ -276,7 +277,7 @@ function drawOverlay(T, dt) {
       });
     });
     if (friend && friend.home) {
-      let B = friend.home;
+      const B = friend.home;
       const p = projectStar(B);
       B.list.forEach((other, i) =>
         drawCurve(p, projectStar(other), {
@@ -354,7 +355,7 @@ function drawOverlay(T, dt) {
       ctx.arc(h[0], h[1], 11, 0, 7);
       ctx.stroke();
       if (!reducedMotion) {
-        const k = (T * 0.45) % 1;
+        let k = (T * 0.45) % 1;
         ctx.globalAlpha = 0.6 * (1 - k);
         ctx.beginPath();
         ctx.arc(h[0], h[1], 11 + k * 38, 0, 7);
@@ -394,7 +395,7 @@ function drawOverlay(T, dt) {
       if (l > 5.8 && homeStar.k[i] < 0.4) {
         return;
       }
-      let p = projectStar(artist);
+      const p = projectStar(artist);
       if (p && artist !== selectedArtist && artist !== hoveredArtist) {
         drawLabel('s' + artist.i, artist.name, p[0], p[1] - Math.max(13, p[2] + 10), 15, {
           a: 1,
@@ -417,9 +418,9 @@ function drawOverlay(T, dt) {
       }
     });
   }
-  const aG = ramp(l, 7.25 + farShift, 6.95 + farShift) * ramp(l, 3.4, 4.3) * core;
-  let aM = ramp(l, 5.7, 5.15) * core;
-  const aA = ramp(l, 5.3, 4.7) * core;
+  let aG = ramp(l, 7.25 + farShift, 6.95 + farShift) * ramp(l, 3.4, 4.3) * core;
+  const aM = ramp(l, 5.7, 5.15) * core;
+  let aA = ramp(l, 5.3, 4.7) * core;
   if (aG > 0.02) {
     for (const [i, p] of visibleGenres.slice().sort((a, b) => genres[b[0]].c - genres[a[0]].c)) {
       const genre = genres[i];
@@ -434,7 +435,7 @@ function drawOverlay(T, dt) {
     for (const [i] of visibleGenres) {
       const genre = genres[i];
       genre.m.forEach((m, k) => {
-        const z = project(...rotatePoint(genre, genre.ml[k * 2], genre.ml[k * 2 + 1]));
+        let z = project(...rotatePoint(genre, genre.ml[k * 2], genre.ml[k * 2 + 1]));
         if (z) {
           drawLabel('m' + i + '_' + k, capitalize(m), z[0], z[1], 14, {
             a: aM * 0.95,
@@ -446,7 +447,7 @@ function drawOverlay(T, dt) {
     }
   }
   if (aA > 0.02) {
-    const c = [];
+    let c = [];
     for (const [i] of visibleGenres) {
       for (const artist of artistsByGenre[i]) {
         const p = projectStar(artist);
@@ -475,8 +476,8 @@ function drawOverlay(T, dt) {
   }
   for (const [k, v] of lastLabels) {
     const on = shownLabels.has(k);
-    const a0 = labelFade.get(k) || 0;
-    const a = on ? Math.min(v[4].a, a0 + dt * 4) : a0 - dt * 5;
+    let a0 = labelFade.get(k) || 0;
+    let a = on ? Math.min(v[4].a, a0 + dt * 4) : a0 - dt * 5;
     if (a <= 0) {
       labelFade.delete(k);
       lastLabels.delete(k);
@@ -484,8 +485,8 @@ function drawOverlay(T, dt) {
     }
     labelFade.set(k, a);
     if (!on && k[0] === 's') {
-      let artist = artists[+k.slice(1)];
-      const p = artist && projectStar(artist);
+      const artist = artists[+k.slice(1)];
+      let p = artist && projectStar(artist);
       if (!p) {
         lastLabels.delete(k);
         continue;

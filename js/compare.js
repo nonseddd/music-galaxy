@@ -21,7 +21,7 @@ function compareSets(a, b) {
 			0,
 		)
 	const A = a.home
-	const B = b.home
+	let B = b.home
 	const genre = Math.min(
 		1,
 		k(A.share, B.share) / Math.sqrt(k(A.share, A.share) * k(B.share, B.share)),
@@ -32,10 +32,10 @@ function compareSets(a, b) {
 	}
 	const m = part(a.list)
 	const n = part(b.list)
-	let both = [...m.keys()]
+	const both = [...m.keys()]
 		.filter((x) => n.has(x))
 		.sort((x, y) => m.get(y) + n.get(y) - m.get(x) - n.get(x))
-	const art = Math.sqrt(
+	let art = Math.sqrt(
 		both.reduce((t, x) => t + Math.min(m.get(x), n.get(x)), 0),
 	)
 	const sound = Math.exp(-Math.hypot(...A.f.map((v, i) => v - B.f[i])) / 8)
@@ -70,6 +70,7 @@ function updateCompareButton() {
 	}
 }
 
+
 function showCompare() {
 	if (!homeStar) {
 		return showMyStar()
@@ -91,7 +92,6 @@ function showCompare() {
 		...friendForm(),
 	)
 }
-
 function sharedPicks(a, b, n) {
 	const h = (x) => new Set(x.list.map((y) => y[0]))
 	let A = h(a)
@@ -109,14 +109,13 @@ function sharedPicks(a, b, n) {
 	return l
 }
 
-
 function showBothStars(sec = 3) {
-	let artist = friend.home
+	const artist = friend.home
 	const x = worldX(homeStar)
 	const y = worldY(homeStar)
 	const u = worldX(artist)
 	const v = worldY(artist)
-	const d = Math.hypot(u - x, v - y)
+	let d = Math.hypot(u - x, v - y)
 	return flyTo(
 		{
 			x: (x + u) / 2,
@@ -127,7 +126,6 @@ function showBothStars(sec = 3) {
 		sec,
 	)
 }
-
 function showComparison(go = true) {
 	if (!homeStar || !friend) {
 		return showMyStar()
@@ -136,19 +134,19 @@ function showComparison(go = true) {
 	currentTrip = null
 	remember('vs', showComparison)
 	const a = listener.sets[listener.i]
-	let b = friendSet()
+	const b = friendSet()
 	const A = homeStar
-	const B = (friend.home = b.home)
-	let N = friend.user
+	let B = (friend.home = b.home)
+	const N = friend.user
 	const { score, both, genre: mg, art: ma, sound: ms } = compareSets(a, b)
 	let mineL = new Set(A.list)
-	let theirL = new Set(B.list)
+	const theirL = new Set(B.list)
 	const pct = (x) => Math.round(x * 100) + '%'
 	if (go) {
 		showBothStars()
 	}
 	const sa = new Map(A.share)
-	let sb = new Map(B.share)
+	const sb = new Map(B.share)
 	let gs = [...new Set([...sa.keys(), ...sb.keys()])]
 		.sort(
 			(x, y) =>
@@ -172,7 +170,7 @@ function showComparison(go = true) {
 				]
 			: []
 	const meter = (v) => {
-		let i = element('i')
+		const i = element('i')
 		i.style.width = v + '%'
 		return element(
 			'div',
@@ -409,6 +407,7 @@ function settlePal() {
 	}
 	friend.home = friendSet().home
 }
+
 async function loadFriend(u) {
 	u = u.trim()
 	if (lightSpeed.on || !homeStar) {
@@ -452,6 +451,7 @@ async function loadFriend(u) {
 	return ''
 }
 
+
 function friendForm(msg = '', v = '') {
 	let input = element('input', {
 		id: 'pal',
@@ -469,7 +469,7 @@ function friendForm(msg = '', v = '') {
 	input.setAttribute('aria-label', 'Friend’s ListenBrainz username')
 	n.setAttribute('role', 'status')
 	const go = async () => {
-		const v = input.value
+		let v = input.value
 		const b = await loadFriend(v)
 		if (!b) {
 			return
@@ -485,7 +485,7 @@ function friendForm(msg = '', v = '') {
 			})
 		}
 	}
-	const form = element(
+	let form = element(
 		'form',
 		{
 			className: 'who',
