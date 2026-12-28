@@ -114,7 +114,7 @@ async function playSong(artist, step = 0) {
     updatePlayer();
 }
 
-function newPlayer(open) {
+function speaker(open) {
     const a = new Audio();
     if (open) {
         a.crossOrigin = 'anonymous';
@@ -138,7 +138,7 @@ function newPlayer(open) {
             if (player.a !== a || !a.src) {
                 return;
             }
-            player.a = newPlayer(false);
+            player.a = speaker(false);
             setVolume(volume);
             player.a.src = a.src;
             if (player.want) {
@@ -152,7 +152,7 @@ function newPlayer(open) {
     return a;
 }
 
-player.a = newPlayer(true);
+player.a = speaker(true);
 
 // chrome can listen without touching the sound, everyone else goes through the meter
 const beat = {
@@ -195,6 +195,17 @@ function startListening() {
         return;
     }
     try {
+        // iphones mute this with the ringer switch unless you set the type, older ones just play it normally
+        if (navigator.audioSession) {
+            navigator.audioSession.type = 'playback';
+        } else if (
+            touch &&
+            window.webkitAudioContext &&
+            !player.a.captureStream
+        ) {
+            ears.off = true;
+            return;
+        }
         if (!ears.ctx) {
             const C = window.AudioContext || window.webkitAudioContext;
             if (!C) {
@@ -255,16 +266,20 @@ function connectBeat() {
 }
 
 // no signal, so just play it normally
-function usePlainPlayer() {
+function newPlayer(open) {
     const old = player.a;
     const at = old.currentTime;
-    ears.off = true;
     ears.through = null;
     old.pause();
-    player.a = newPlayer(false);
+    player.a = speaker(open);
     setVolume(volume);
     player.a.src = old.src;
     player.a.currentTime = at;
+}
+
+function usePlainPlayer() {
+    ears.off = true;
+    newPlayer(false);
     if (player.want) {
         player.a.play().catch(() => {
             player.note = 'Press play to listen.';
@@ -272,6 +287,20 @@ function usePlainPlayer() {
         });
     }
 }
+
+
+// iphones kill the audio when you leave the page and sometimes it never comes back
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden || !touch || ears.through !== player.a) {
+        return;
+    }
+    player.want = player.on = false;
+    newPlayer(true);
+    ears.ctx.close();
+    ears.ctx = ears.src = null;
+    updatePlayer();
+});
+
 
 const loudness = n => {
     n.getFloatTimeDomainData(wave);
@@ -289,7 +318,6 @@ const startThump = p => {
     beat.rings[beat.next] = [30, p * 0.95];
 };
 
-
 // max 3 beats a second so it never strobes
 function stepBeat(dt) {
     if (reducedMotion) {
@@ -299,7 +327,7 @@ function stepBeat(dt) {
     const on =
         player.on && ears.src && !ears.off && ears.ctx.state === 'running';
     const now = on ? loudness(ears.all) : 0;
-    if (on && ears.through === player.a) {
+    if (player.on && ears.through === player.a) {
         ears.silent = now ? 0 : ears.silent + dt;
         if (ears.silent > 1.2) {
             usePlainPlayer();
@@ -338,12 +366,13 @@ function stepBeat(dt) {
     const e = 1 - Math.exp(-dt * 1.5);
     beat.tint = beat.tint.map((v, i) => v + (c[i] - v) * e);
 }
-
 const savedVolume = () => {
     return recall('galaxy-volume', 85);
 };
+
 let volume = savedVolume();
 let loudest = volume || 85;
+
 function setVolume(v) {
     volume = v;
     if (v) {
@@ -361,8 +390,6 @@ function setVolume(v) {
     byId('vm').setAttribute('aria-label', v ? 'Mute' : 'Unmute');
     byId('vm').setAttribute('aria-pressed', !v);
 }
-
-
 const saveVolume = () => {
     store('galaxy-volume', volume);
 };
@@ -374,6 +401,7 @@ byId('vm').onclick = () => {
     saveVolume();
 };
 setVolume(volume);
+
 if (Math.abs(player.a.volume - (volume / 100) ** 2) > 0.01) {
     byId('vol').hidden = true;
 }
@@ -392,6 +420,7 @@ const togglePlay = artist => {
         playSong(artist);
     }
 };
+
 
 function updatePlayer() {
     let c = currentArtist();
@@ -497,7 +526,6 @@ function updatePlayer() {
         ),
     );
 }
-
 const listenBox = s => {
     let section = element('section', {
         id: 'lb',
@@ -505,4 +533,3 @@ const listenBox = s => {
     section.star = s;
     return section;
 };
-

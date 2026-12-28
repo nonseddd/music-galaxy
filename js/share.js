@@ -1,16 +1,16 @@
 async function drawShareCard() {
   const h = homeStar;
-  const set = listener.sets[listener.i];
-  const top = genres[h.g];
-  const X = 1080;
+  let set = listener.sets[listener.i];
+  let top = genres[h.g];
+  let X = 1080;
   const Y = 1350;
-  let BY = 60;
+  const BY = 60;
   let BH = 1000;
   let canvas = element('canvas', {
     width: X,
     height: Y,
   });
-  const k = canvas.getContext('2d');
+  let k = canvas.getContext('2d');
   try {
     await Promise.all(['400 62px Michroma', '400 32px Saira', '600 32px Saira'].map(f => document.fonts.load(f)));
   } catch (error) {
@@ -40,9 +40,9 @@ async function drawShareCard() {
   offsetX = offsetY;
   lightSpeed.v = lightSpeed.f = 0;
   resizeCanvases();
-  let hx = worldX(h);
+  const hx = worldX(h);
   let hy = worldY(h);
-  let th = Math.atan2(hy, hx);
+  const th = Math.atan2(hy, hx);
   let p;
   search: for (let l = 2250; l < 6000; l *= 1.05) {
     for (const a of [0.95, 0.75, 0.55, 0.35, 0.15]) {
@@ -66,8 +66,8 @@ async function drawShareCard() {
     if (!q) {
       return;
     }
-    const mx = (p[0] + q[0]) / 2 + (q[1] - p[1]) * 0.14;
-    let my = (p[1] + q[1]) / 2 - (q[0] - p[0]) * 0.14;
+    let mx = (p[0] + q[0]) / 2 + (q[1] - p[1]) * 0.14;
+    const my = (p[1] + q[1]) / 2 - (q[0] - p[0]) * 0.14;
     k.globalAlpha = o;
     k.strokeStyle = col;
     k.lineWidth = w;
@@ -95,9 +95,9 @@ async function drawShareCard() {
   fade(790, 935, 0, 1);
   k.fillStyle = '#03040a';
   k.fillRect(0, 935, X, Y - 935);
-  let x = p[0];
+  const x = p[0];
   const y = p[1] + BY;
-  const name = listener.user || 'My star';
+  let name = listener.user || 'My star';
   const halo = k.createRadialGradient(x, y, 0, x, y, 120);
   k.globalCompositeOperation = 'lighter';
   for (const [a, b] of [
@@ -149,8 +149,8 @@ async function drawShareCard() {
   put(top.n, 72, 210, '400 60px ' + M, top.hex, 936);
   k.shadowBlur = 0;
   h.share.slice(0, 3).forEach(([g, w], i) => {
-    let yy = 988 + i * 54;
-    let genre = genres[g];
+    const yy = 988 + i * 54;
+    const genre = genres[g];
     put(genre.n, 72, yy, '600 32px ' + B, '#f3efe6', 330);
     k.fillStyle = k.shadowColor = genre.hex;
     k.shadowBlur = 16;
@@ -178,7 +178,7 @@ async function drawShareCard() {
   const five = h.list.slice(0, 5);
   for (let i = 0; i < five.length; i++) {
     const t = five[i].name + (i < five.length - 1 ? ', ' : '');
-    const w = k.measureText(t.trimEnd()).width;
+    let w = k.measureText(t.trimEnd()).width;
     if (cx + w > X - 72) {
       if (row) {
         break;
@@ -196,6 +196,7 @@ async function drawShareCard() {
   put(link ? 'Find your star at ' + link : 'Every star is an artist', X - 72, 1290, '400 28px ' + B, '#c9ccd8', 560, 'right');
   return canvas;
 }
+
 
 async function showShareCard() {
   if (!homeStar) {
@@ -236,7 +237,7 @@ async function showShareCard() {
     );
     return;
   }
-  let file = 'music-galaxy-' + (normalize(listener.user).replace(/[^a-z0-9]+/g, '-') || 'star') + '.png';
+  const file = 'music-galaxy-' + (normalize(listener.user).replace(/[^a-z0-9]+/g, '-') || 'star') + '.png';
   const blob = await new Promise(k => c.toBlob(k, 'image/png'));
   const f = new File([blob], file, {
     type: 'image/png',
@@ -281,7 +282,7 @@ async function showShareCard() {
       },
     }),
   );
-  const img = element('img', {
+  let img = element('img', {
     alt: `${who} on the music galaxy, in ${genres[homeStar.g].n}`,
     src: c.toDataURL('image/jpeg', 0.92),
   });
@@ -323,7 +324,6 @@ async function showShareCard() {
       : []),
   );
 }
-
 
 function showAbout() {
   selectedArtist = null;

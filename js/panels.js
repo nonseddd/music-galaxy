@@ -5,7 +5,7 @@ const soundBars = (f, o) =>
     ...soundAxes.map((a, k) => {
       let i = element('i');
       i.style.left = (f[k] + 10) * 5 + '%';
-      const j = o ? [element('i')] : [];
+      let j = o ? [element('i')] : [];
       if (o) {
         j[0].style.left = (o[k] + 10) * 5 + '%';
         j[0].style.background = friendColor;
@@ -39,6 +39,7 @@ const soundBars = (f, o) =>
       );
     }),
   );
+
 const artistChips = l =>
   element(
     'div',
@@ -52,6 +53,7 @@ const artistChips = l =>
       }),
     ),
   );
+
 function showPanel(...k) {
   updateCompareButton();
   byId('body').replaceChildren(...k);
@@ -71,7 +73,7 @@ function closePanel() {
 }
 
 function shiftView() {
-  const o = !byId('pane').classList.contains('shut');
+  let o = !byId('pane').classList.contains('shut');
   shiftGoal = [o && isWideScreen() ? -360 / innerWidth : 0, o && !isWideScreen() ? 0.44 : 0];
 }
 
@@ -97,7 +99,7 @@ function showArtist(artist, t = true) {
     );
   }
   const genre = genres[artist.g];
-  let mine = homeStar && homeStar.list.includes(artist);
+  const mine = homeStar && homeStar.list.includes(artist);
   const L = listenBox(artist);
   showPanel(
     element('h2', {
@@ -180,7 +182,7 @@ const expandableChips = (l, n = 8, step = 40) => {
   const c = artistChips(l.slice(0, n));
   const b = element('div', {}, c);
   if (l.length > n) {
-    const button = element('button', {
+    let button = element('button', {
       textContent: 'Show more',
       style: 'margin-top:8px',
       onclick: () => {
@@ -210,7 +212,7 @@ function showGenre(i, t = true) {
   selectedArtist = null;
   currentTrip = null;
   remember('g' + i, () => showGenre(i));
-  const genre = genres[i];
+  let genre = genres[i];
   let members = artistsByGenre[i];
   if (t) {
     flyTo(
@@ -222,7 +224,7 @@ function showGenre(i, t = true) {
       2.4,
     );
   }
-  const nb = genres
+  let nb = genres
     .map((_, c) => [c === i ? 0 : genreLink(c, i) / Math.sqrt(genreSizes[c]), c])
     .filter(x => x[0] > 0.05)
     .sort((a, b) => b[0] - a[0])
@@ -354,7 +356,7 @@ function showScene(i, k, t = true) {
   selectedArtist = null;
   currentTrip = null;
   remember('m' + i + '_' + k, () => showScene(i, k));
-  let genre = genres[i];
+  const genre = genres[i];
   const l = artistsByGenre[i].filter(s => s.m === k);
   let m = genre.m[k];
   if (t) {
@@ -396,6 +398,7 @@ function showScene(i, k, t = true) {
     ),
   );
 }
+
 
 const importHint = () =>
   element(

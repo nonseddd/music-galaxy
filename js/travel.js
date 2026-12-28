@@ -17,9 +17,10 @@ function remember(key, go) {
   updateDock();
 }
 
+
 function goBack() {
   visited.pop();
-  let v = visited.pop();
+  const v = visited.pop();
   if (v) {
     v.go();
   } else {
@@ -30,13 +31,11 @@ function goBack() {
   updateDock();
 }
 
-
 function updateDock() {
   byId("bk").disabled =
     visited.length < 2 && byId("pane").classList.contains("shut");
   updatePlayer();
 }
-
 
 const notSeenYet = (s) =>
   !travelled.includes(s) && !(homeStar && homeStar.list.includes(s));
@@ -82,13 +81,13 @@ function different() {
     return surprise();
   }
   const i = o[Math.floor(Math.random() * o.length)][1];
-  let b = artistsByGenre[i]
+  const b = artistsByGenre[i]
     .filter(
       (artist) =>
         notSeenYet(artist) && artist.fame >= 40 && artist.sec.includes(c.g),
     )
     .slice(0, 6);
-  let l = b.length ? b : artistsByGenre[i].filter(notSeenYet).slice(0, 6);
+  const l = b.length ? b : artistsByGenre[i].filter(notSeenYet).slice(0, 6);
   if (l.length) {
     showArtist(l[Math.floor(Math.random() * l.length)]);
   } else {
@@ -97,7 +96,7 @@ function different() {
 }
 
 function surprise() {
-  const l = artistsByGenre[Math.floor(Math.random() * genres.length)]
+  let l = artistsByGenre[Math.floor(Math.random() * genres.length)]
     .filter(notSeenYet)
     .slice(0, 12);
   if (l.length) {
@@ -106,6 +105,7 @@ function surprise() {
     surprise();
   }
 }
+
 
 function showBrowse() {
   selectedArtist = null;
@@ -188,6 +188,7 @@ function showBrowse() {
 
 let currentPlace = -9;
 let placeTimer = 0;
+
 function updatePlace(dt) {
   if ((placeTimer -= dt) > 0) {
     return;
@@ -219,15 +220,14 @@ function updatePlace(dt) {
         : arms[genres[b].a] + " › " + genres[b].n;
 }
 
+
 const hintCount = () => {
   return recall("galaxy-hints", 0);
 };
-
 function countHint() {
-  const n = hintCount() + 1;
+  let n = hintCount() + 1;
   store("galaxy-hints", n);
   if (n > 2) {
     byId("hint").hidden = true;
   }
 }
-
