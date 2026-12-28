@@ -19,14 +19,24 @@ function onResize() {
 }
 
 let lastFrameTime = 0;
+let lastTouch = 0;
 let clock = 0;
+for (const type of ['pointerdown', 'pointermove', 'keydown']) {
+  addEventListener(type, () => (lastTouch = performance.now()));
+}
+
 function onFrame(t) {
   requestAnimationFrame(onFrame);
+  // half speed when a phone is just sitting there, saves battery
+  const resting = touch && t - lastTouch > 15000 && !currentFlight && !player.on;
+  if (resting && t - lastFrameTime < 30) {
+    return;
+  }
   let raw = (t - lastFrameTime) / 1000 || 0;
   let dt = Math.min(0.05, raw);
   lastFrameTime = t;
   // drop the resolution if frames are slow
-  if (artists.length && raw < 0.5) {
+  if (artists.length && raw < 0.5 && !resting) {
     slowness += ((raw > 0.03 ? 1 : raw < 0.02 ? -0.35 : 0) - slowness) * 0.04;
     if (slowness > 0.55 && renderQuality > 0.5) {
       renderQuality = Math.max(0.5, renderQuality * 0.84);
@@ -186,5 +196,5 @@ async function start() {
 start();
 
 if (navigator.serviceWorker && location.protocol !== 'file:') {
-  navigator.serviceWorker.register('sw.js');
+  navigator.serviceWorker.register('sw.js').catch(error => console.warn('No offline copy', error));
 }

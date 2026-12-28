@@ -1,6 +1,6 @@
 // who gets played in the same sitting, from real ListenBrainz listeners
 const musicbrainzIds = new Map();
-const fanLists = new Map();
+const fanRequests = new Map();
 const fanPicks = new Map();
 
 // Wikidata knows the id of anyone with a Wikipedia page
@@ -58,16 +58,16 @@ async function askListeners(artist) {
 }
 
 function loadFans(artist) {
-  if (!fanLists.has(artist)) {
-    fanLists.set(
+  if (!fanRequests.has(artist)) {
+    fanRequests.set(
       artist,
       askListeners(artist).catch(error => {
         console.warn('No listeners for ' + artist.name, error);
-        fanLists.delete(artist);
+        fanRequests.delete(artist);
       })
     );
   }
-  return fanLists.get(artist);
+  return fanRequests.get(artist);
 }
 
 const bestMatches = artist => [...new Set([...(fanPicks.get(artist) || []), ...similarArtists([[artist, 1]], 24)])];
