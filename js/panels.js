@@ -112,7 +112,7 @@ byId('head').onpointermove = event => {
   if (!drag) {
     return;
   }
-  drag.speed = (event.clientY - drag.y) / Math.max(1, event.timeStamp - drag.at);
+  drag.speed = drag.speed * 0.6 + ((event.clientY - drag.y) / Math.max(8, event.timeStamp - drag.at)) * 0.4;
   drag.y = event.clientY;
   drag.at = event.timeStamp;
   pane.style.transform = `translateY(${Math.max(0, drag.top + drag.y - drag.from - pane.offsetTop)}px)`;
@@ -123,7 +123,7 @@ byId('head').onpointerup = byId('head').onpointercancel = event => {
   }
   const moved = drag.y - drag.from;
   const y = (drag.top + moved) / innerHeight;
-  const flick = event.timeStamp - drag.at < 90 ? drag.speed : 0;
+  const flick = event.timeStamp - drag.at < 90 && Math.abs(moved) > 20 ? drag.speed : 0;
   const full = pane.classList.contains('full');
   drag = null;
   pane.classList.remove('held');
