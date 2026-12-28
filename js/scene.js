@@ -252,12 +252,13 @@ function setupWebGL() {
       return;
     }
     float rad=1.+.12*H,ts=1e9,a=.5*smoothstep(7.,1.,d),e=max(0.,d-rad);
-    vec3 col=mix(I,W,.2*exp(-e*2.5))*exp(-e*(2.1-.8*H))*(1.05+.9*H)+I*exp(-e*.6)*(.22+.5*H);
+    vec3 col=mix(I,W,.22*exp(-e*4.))*(exp(-e*7.)*.7+exp(-e*(2.1-.8*H))*(1.05+.9*H))+I*exp(-e*.6)*(.22+.5*H);
     if(c2<rad*rad&&b<0.){
       ts=-b-sqrt(rad*rad-c2);
       vec3 q=(p+v*ts)/rad;
-      float f=max(0.,dot(q,-v)),k=n3(q*3.+T*.12);
-      col=mix(I,W,.14+.5*pow(f,1.4))*(1.5+.95*f+.5*(k-.5)*f+1.3*H);
+      float f=max(0.,dot(q,-v));
+      f*=f;
+      col=mix(I,W,.22+.68*f)*(2.1+1.1*f+1.2*H);
       a=1.;
     }
     float t0=-p.z/v.z;
@@ -274,8 +275,8 @@ function setupWebGL() {
     }
     float bm=dot(v,M),dn=max(1.-bm*bm,.02),pm=dot(p,M),q=(pm-bm*b)/dn,t=bm*q-b,L=length(p+v*t-M*q),z=abs(q);
     if(t>0.&&t<ts){
-      float w=.2+z*.075,k=exp(-L*L/(w*w));
-      col+=mix(I,W,.25)*k*exp(-z/6.)*smoothstep(.5,1.6,z)*smoothstep(15.5,7.,z)*min(1.6,1./sqrt(dn))*(.8+.25*E);
+      float w=.2+z*.055,k=exp(-L*L/(w*w));
+      col+=mix(I,W,.25)*k*exp(-z/6.)*smoothstep(1.,2.4,z)*smoothstep(15.5,7.,z)*min(1.2,1./sqrt(dn))*(.85+.25*E);
     }
     col=1.-exp(-col*1.1);
     float ed=1.-smoothstep(9.,15.,d);
