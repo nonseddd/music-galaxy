@@ -209,12 +209,7 @@ function showBrowse() {
       button('Surprise me', surprise, 'go'),
       button('Make a path', () => showPathForm())
     ),
-    element(
-      'button',
-      { className: 'trip', onclick: () => showPath(from, to) },
-      element('b', { textContent: `${from.name} to ${to.name}` }),
-      element('span', { textContent: 'Today’s path, same for everyone' })
-    ),
+    card(`${from.name} to ${to.name}`, 'Today’s path, same for everyone', () => showPath(from, to)),
     ...(saved.length ? [section('Saved for later', expandableChips(saved))] : []),
     ...(recent.length ? [section('Where you just were', artistChips(recent))] : []),
     section('Genres', ...armRows(seen, 'seen')),

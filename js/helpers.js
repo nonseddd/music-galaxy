@@ -14,6 +14,8 @@ const icon = name => {
 const button = (text, onclick, className = '') => element('button', { textContent: text, onclick, className });
 const section = (title, ...content) => element('section', {}, element('h3', { textContent: title }), ...content);
 const smallText = (...content) => element('p', { className: 'sm mut' }, ...content);
+const card = (title, text, onclick) =>
+  element('button', { className: 'trip', onclick }, element('b', { textContent: title }), element('span', { textContent: text }));
 const link = (href, text) => element('a', { href, target: '_blank', rel: 'noopener', textContent: text });
 
 let config = window.GALAXY || {};

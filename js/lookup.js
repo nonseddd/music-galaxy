@@ -208,7 +208,7 @@ const readListen = l => {
 
 const RECENT = 10000;
 let PAGE = 1000;
-const num = n => n.toLocaleString();
+const num = n => n.toLocaleString('en');
 
 // pages come back out of order, edge = how far back there are no gaps
 const newReader = user => ({

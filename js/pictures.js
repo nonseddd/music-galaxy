@@ -248,7 +248,7 @@ function drawFootprintCard(plays) {
     k,
     litYear ? `Most played in ${litYear}:` : 'Most played:',
     top.map(x => x[0]),
-    1752
+    1740
   );
   signCard(k, 1862, 'See yours at ');
   return canvas;
@@ -345,6 +345,9 @@ function showShareCard() {
 }
 
 function showFootprintCard() {
+  if (listener.reader) {
+    historyOf(listener);
+  }
   if (!listener.years) {
     return showPlayed();
   }

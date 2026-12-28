@@ -116,12 +116,7 @@ function showPlayed(move = true) {
       ? [
           section(
             'Furthest from home',
-            element(
-              'button',
-              { className: 'trip', onclick: () => showArtist(far) },
-              element('b', { textContent: far.name }),
-              element('span', { textContent: `${genres[far.g].n}, ${num(farPlays)} plays` })
-            )
+            card(far.name, `${genres[far.g].n}, ${num(farPlays)} plays`, () => showArtist(far))
           ),
         ]
       : []),

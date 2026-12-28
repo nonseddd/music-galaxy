@@ -230,7 +230,7 @@ function showGenre(i) {
     .sort((a, b) => ((a.i * 7919) % 997) - ((b.i * 7919) % 997))
     .slice(0, 6);
   showPanel(
-    { title: genre.n, sub: `${arms[genre.a]}, ${members.length.toLocaleString()} artists` },
+    { title: genre.n, sub: `${arms[genre.a]}, ${num(members.length)} artists` },
     element('p', { textContent: genre.d }),
     section('Where it began', element('p', { textContent: genre.o })),
     section(
@@ -253,17 +253,14 @@ function showGenre(i) {
           section(
             'Smaller scenes',
             ...genre.m.map((m, k) =>
-              element(
-                'button',
-                { className: 'trip', onclick: () => showScene(i, k) },
-                element('b', { textContent: capitalize(m) }),
-                element('span', {
-                  textContent: members
-                    .filter(s => s.m === k)
-                    .slice(0, 3)
-                    .map(s => s.name)
-                    .join(', '),
-                })
+              card(
+                capitalize(m),
+                members
+                  .filter(s => s.m === k)
+                  .slice(0, 3)
+                  .map(s => s.name)
+                  .join(', '),
+                () => showScene(i, k)
               )
             )
           ),
@@ -295,7 +292,7 @@ function showScene(i, k) {
   );
   markSeen(i);
   showPanel(
-    { title: name, sub: `${arms[genre.a]}, ${l.length.toLocaleString()} artists` },
+    { title: name, sub: `${arms[genre.a]}, ${num(l.length)} artists` },
     element(
       'p',
       { className: 'chips' },
@@ -406,29 +403,27 @@ function showMyStar(msg = '') {
       'p',
       { className: 'chips' },
       button('Share my star', showShareCard, 'go'),
-      button('Compare with a friend', showCompare),
-      ...(listener.reader
-        ? [button('Through the years', () => showYears()), button('Everything you’ve played', () => showPlayed())]
-        : [])
+      button('Compare with a friend', showCompare)
     ),
+    ...(listener.reader
+      ? [
+          section(
+            'Your whole history',
+            card('Through the years', 'Where your star was, year by year', () => showYears()),
+            card('Everything you’ve played', 'Lights up every artist you’ve ever played', () => showPlayed())
+          ),
+        ]
+      : []),
     section('Where you listen', genreBars(homeStar.share)),
     section('Your top artists', topArtists(t.list), ...(rest.length ? [expandableChips(rest, 8)] : [])),
     section(
       'Go somewhere new',
       ...suggestTrips(t).map(j =>
-        element(
-          'button',
-          {
-            className: 'trip',
-            onclick: () => {
-              let from = homeStar;
-              showArtist(j.a);
-              currentTrip = { from, to: j.a };
-            },
-          },
-          element('b', { textContent: genres[j.c].n }),
-          element('span', { textContent: 'Start with ' + j.a.name })
-        )
+        card(genres[j.c].n, 'Start with ' + j.a.name, () => {
+          let from = homeStar;
+          showArtist(j.a);
+          currentTrip = { from, to: j.a };
+        })
       )
     ),
     section('More like your artists', artistChips(similarArtists(t.list, 8))),
