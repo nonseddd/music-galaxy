@@ -192,17 +192,17 @@ function useSavedPicks() {
 
 // your star from last time, so coming back is instant
 function saveStar() {
-  const added = listener.sets.flatMap(s => s.list.map(x => x[0])).filter(artist => artist.n < 0 && !artist.sec.length);
   store('galaxy-star', {
     user: listener.user,
     at: Date.now(),
     done: !listener.more,
+    history: !!listener.reader,
     sets: listener.sets.map(s => ({
       label: s.label,
       note: s.part == null ? s.note : '',
       l: s.list.filter(x => !x[3]).map(([artist, , c]) => ({ n: artist.name, c })),
     })),
-    added: [...new Set(added)].map(artist => [artist.name, artist.g, artist.tags.map(t => [tagNames[t], 1])]),
+    added: addedArtists(listener.sets.map(s => s.list)),
   });
 }
 
@@ -211,13 +211,18 @@ function savedStar(user) {
   if (!old || !sameUser(old.user, user)) {
     return null;
   }
-  const missing = old.added.filter(([name]) => !findArtist(name));
-  missing.forEach(([name, g, tags]) => addStar(name, g, tags));
-  if (missing.length) {
-    refreshStars();
-  }
+  bringBack(old.added);
   const sets = old.sets.map(setFrom).filter(s => s.list.length);
-  return sets.length ? { user: old.user, sets, i: 0, stale: !old.done || Date.now() - old.at > 3600e3 } : null;
+  if (!sets.length) {
+    return null;
+  }
+  return {
+    user: old.user,
+    sets,
+    i: 0,
+    stale: !old.done || Date.now() - old.at > 3600e3,
+    reader: old.history === false ? null : newReader(old.user),
+  };
 }
 
 // finish reading older plays, or look for new ones if this star is from an earlier visit

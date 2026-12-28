@@ -135,6 +135,20 @@ const refreshStars = () => {
   indexTags();
 };
 
+// artists that weren't on the map, saved so they can be put back next time
+const addedArtists = lists =>
+  [...new Set(lists.flat().map(x => x[0]))]
+    .filter(artist => artist.n < 0 && !artist.sec.length)
+    .map(artist => [artist.name, artist.g, artist.tags.map(t => [tagNames[t], 1])]);
+
+function bringBack(added) {
+  const missing = added.filter(([name]) => !findArtist(name));
+  missing.forEach(([name, g, tags]) => addStar(name, g, tags));
+  if (missing.length) {
+    refreshStars();
+  }
+}
+
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 const showStatus = t => {
@@ -206,6 +220,7 @@ const newReader = user => ({
   n: 0,
   plays: [],
   names: new Map(),
+  years: new Map(),
   pages: [],
   busy: new Set(),
   done: false,
@@ -234,6 +249,9 @@ function joinPages(r) {
       let o = r.names.get(x[0]) || r.names.set(x[0], [x[0], x[1], 0]).get(x[0]);
       o[2]++;
       o[1] = o[1] || x[1];
+      const year = new Date(x[3] * 1000).getFullYear();
+      const names = r.years.get(year) || r.years.set(year, new Map()).get(year);
+      names.set(x[0], (names.get(x[0]) || 0) + 1);
       if (r.plays.length < RECENT) {
         r.plays.push(x);
       }
@@ -359,6 +377,7 @@ async function fromListenBrainz(user) {
       { label: 'All time', l: old || countPlays(r.names.values()), note: whole ? `Based on all ${num(total)} plays.` : '' },
     ],
     rest: whole ? null : { r, total },
+    reader: r,
   };
 }
 async function fromLastfm(user) {
@@ -439,7 +458,7 @@ async function lookup(user) {
   if (!sets.length) {
     throw Error('None of those artists are on this map yet.');
   }
-  const who = { user: d.user, sets, i: 0 };
+  const who = { user: d.user, sets, i: 0, reader: d.reader };
   if (d.rest) {
     who.more = () => readRest(who, d.rest);
   }
@@ -551,6 +570,8 @@ function redraw(who) {
   const full = pane.classList.contains('full');
   if (page.has('with') && friend && homeStar) {
     showComparison(false);
+  } else if (listener === who && page.get('page') === 'years') {
+    showYears(false);
   } else if (listener === who && sameUser(page.get('star'), who.user)) {
     showMyStar();
   } else {

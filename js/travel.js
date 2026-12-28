@@ -37,7 +37,9 @@ function openLink() {
   } else if (page.has('star') || page.has('with')) {
     openStarLink(page.get('star') || '', page.get('with') || '');
   } else {
-    const open = { browse: showBrowse, about: showAbout, picture: showShareCard, compare: showCompare }[page.get('page')];
+    const open = { browse: showBrowse, about: showAbout, picture: showShareCard, compare: showCompare, years: showYears }[
+      page.get('page')
+    ];
     if (open) {
       open();
     } else {

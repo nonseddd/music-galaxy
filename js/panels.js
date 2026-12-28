@@ -44,6 +44,7 @@ const expandableChips = (l, n = 8, step = 40) => {
 const pane = byId('pane');
 
 function showPanel({ title, sub = '', star, full }, ...content) {
+  trail = null;
   updateCompareButton();
   byId('title').replaceChildren(title);
   byId('sub').textContent = sub;
@@ -128,8 +129,8 @@ byId('head').onpointerup = byId('head').onpointercancel = event => {
     pane.classList.toggle('full', flick < -0.3 || (flick < 0.3 && y < 0.25));
   }
 };
-byId('body').onscroll = () => {
-  if (!isWideScreen() && byId('body').scrollTop > 12 && !pane.classList.contains('shut')) {
+byId('body').ontouchmove = byId('body').onwheel = () => {
+  if (!isWideScreen() && byId('body').scrollTop > 12) {
     pane.classList.add('full');
   }
 };
@@ -387,7 +388,8 @@ function showMyStar(msg = '') {
       'p',
       { className: 'chips' },
       button('Share my star', showShareCard, 'go'),
-      button('Compare with a friend', showCompare)
+      button('Compare with a friend', showCompare),
+      ...(listener.reader ? [button('Through the years', showYears)] : [])
     ),
     section('Where you listen', genreBars(homeStar.share)),
     section('Your top artists', topArtists(t.list), ...(rest.length ? [expandableChips(rest, 8)] : [])),

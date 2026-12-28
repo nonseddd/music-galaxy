@@ -280,6 +280,10 @@ function showAbout() {
         'Genres with more famous artists sit closer to the pulsar in the middle. Inside a genre, the best-known artists are near its center.',
       ],
       ['Your star', 'It sits in the genre you play the most. The lines go to your artists, and brighter means more plays.'],
+      [
+        'Through the years',
+        'One star for every year you’ve been listening, joined up in order. It’s under My star. The first time takes a minute, because it reads every play.',
+      ],
       ['The pulsar', 'It beats along with whatever is playing, and takes on the color of that genre.'],
       ['Similar artists', 'Matched by shared genre tags first, then by how the songs sound.'],
       [

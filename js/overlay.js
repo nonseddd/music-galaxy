@@ -322,15 +322,19 @@ function drawOverlay(T, dt) {
       }
     }
   }
-  const them = friend && friend.home;
-  if (homeStar) {
-    drawLines(homeStar, them && myColor);
+  const them = !trail && friend && friend.home;
+  const me = !trail && homeStar;
+  if (trail) {
+    drawTrail(T);
+  }
+  if (me) {
+    drawLines(me, them && myColor);
   }
   if (them) {
     drawLines(them, friendColor);
   }
-  if (homeStar && them) {
-    const h = projectStar(homeStar);
+  if (me && them) {
+    const h = projectStar(me);
     const p = projectStar(them);
     drawCurve(h, p, { a: 0.95, c: '#ffffff', w: 2, d: [3, 8], s: -T * (reducedMotion ? 0 : 18) });
     if (h && p && Math.hypot(h[0] - p[0], h[1] - p[1]) > 110) {
@@ -344,12 +348,12 @@ function drawOverlay(T, dt) {
       );
     }
   }
-  if (homeStar && !them) {
+  if (me && !them) {
     const other = listener.sets[1 - listener.i];
     const was = other && other.home;
     const p = was && projectStar(was);
-    if (p && (was.g !== homeStar.g || Math.hypot(was.ox - homeStar.ox, was.oy - homeStar.oy) > 9)) {
-      drawCurve(p, projectStar(homeStar), { a: 0.4, c: '#9fc4ff', d: [2, 7], w: 1.6 });
+    if (p && (was.g !== me.g || Math.hypot(was.ox - me.ox, was.oy - me.oy) > 9)) {
+      drawCurve(p, projectStar(me), { a: 0.4, c: '#9fc4ff', d: [2, 7], w: 1.6 });
       drawGlow(p[0], p[1], 12, '#9fc4ff', 0.7);
       if (l < 6.8 + farShift) {
         drawLabel('prev', 'You, ' + other.label.toLowerCase(), p[0], p[1] - 16, 14, { a: 1, c: '#b9d4ff', force: 1 });
@@ -368,8 +372,8 @@ function drawOverlay(T, dt) {
   if (them) {
     drawPerson(them, friend.user, friendColor, '#ffc4ee', -25, T);
   }
-  if (homeStar) {
-    drawPerson(homeStar, 'You', myColor, '#ffd9a6', 25, T);
+  if (me) {
+    drawPerson(me, 'You', myColor, '#ffd9a6', 25, T);
   }
   for (const [artist, c] of [
     [selectedArtist, '#8ff0ff'],
@@ -382,14 +386,17 @@ function drawOverlay(T, dt) {
     }
   }
   if (l < 6.9 && core > 0.5) {
-    if (homeStar) {
-      nameTheirArtists(homeStar, '#ffd9a6', l);
+    if (me) {
+      nameTheirArtists(me, '#ffd9a6', l);
+    }
+    if (trail?.open) {
+      nameTheirArtists(trail.open.star, '#ffd9a6', l);
     }
     if (them) {
       nameTheirArtists(them, '#ffc4ee', l);
     }
   }
-  let aG = ramp(l, 7.25 + farShift, 6.95 + farShift) * ramp(l, 3.4, 4.3) * core;
+  let aG = ramp(l, 7.25 + farShift, 6.95 + farShift) * ramp(l, 3.4, 4.3) * core * (trail && l > 6 ? 0.35 : 1);
   const aM = ramp(l, 5.7, 5.15) * core;
   const aA = ramp(l, 5.3, 4.7) * core;
   if (aG > 0.02) {
@@ -457,6 +464,6 @@ function drawOverlay(T, dt) {
       paintLabel(v[0], v[1], v[2], v[3], v[4], a);
     }
   }
-  armNames(ramp(l, 7.0 + farShift, 7.4 + farShift) * (them ? 0.3 : document.body.classList.contains('cine') ? 0.5 : 1));
+  armNames(ramp(l, 7.0 + farShift, 7.4 + farShift) * (them || trail ? 0.3 : document.body.classList.contains('cine') ? 0.5 : 1));
   ctx.globalAlpha = 1;
 }

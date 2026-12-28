@@ -7,8 +7,8 @@ There's a pulsar in the middle that beats along with whatever song is playing.
 I had AI compile all the artists and genres and organize them.
 
 If you have a [ListenBrainz](https://listenbrainz.org) account, type your username to see where your listening puts you.
-You can compare your star with a friend's and save a picture of it. Last.fm and Spotify users can
-[import their history](https://listenbrainz.org/settings/import/) first.
+You can compare your star with a friend's, save a picture of it, and see how it moved through the years.
+Last.fm and Spotify users can [import their history](https://listenbrainz.org/settings/import/) first.
 
 ## Running it
 

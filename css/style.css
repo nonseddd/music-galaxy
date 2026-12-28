@@ -635,6 +635,9 @@ details .chips {
   flex-wrap: wrap;
   gap: 8px;
 }
+#body > p + .chips {
+  margin-top: 12px;
+}
 .chips button {
   padding: 6px 12px;
   font-size: 15px;
@@ -1143,11 +1146,19 @@ details .chips {
     border-radius: 16px 16px 0 0;
     background: #0a0d18;
     box-shadow: 0 -4px 24px #0009;
-    transform: translateY(calc(54vh - 62px));
-    transform: translateY(calc(54dvh - 62px));
+    --hidden: calc(54vh - 62px);
+    --hidden: calc(54dvh - 62px);
+    transform: translateY(var(--hidden));
+    padding-bottom: var(--hidden);
+    transition:
+      transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1),
+      padding 0s 0.35s;
   }
-  #pane.full {
+  #pane.full,
+  #pane.held {
     transform: none;
+    padding-bottom: 0;
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
   }
   #pane.held {
     transition: none;

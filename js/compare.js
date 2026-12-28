@@ -70,15 +70,17 @@ function sharedPicks(a, b, n) {
     .slice(0, n);
 }
 
-function showBothStars(sec = 3) {
-  const artist = friend.home;
-  let x = worldX(homeStar);
-  const y = worldY(homeStar);
-  const u = worldX(artist);
-  let v = worldY(artist);
-  const d = Math.hypot(u - x, v - y);
-  return flyTo({ x: (x + u) / 2, y: (y + v) / 2, l: Math.log(Math.max(95, d * (isWideScreen() ? 1.5 : 2.3))), t: 0.55 }, sec);
+// far enough back to fit all of these on screen
+function seeAll(stars, sec) {
+  const xs = stars.map(worldX);
+  const ys = stars.map(worldY);
+  const x = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const y = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const size = 2 * Math.max(...stars.map((_, i) => Math.hypot(xs[i] - x, ys[i] - y)));
+  return flyTo({ x, y, l: Math.log(Math.max(95, size * (isWideScreen() ? 1.5 : 2.3))), t: 0.55 }, sec);
 }
+
+const showBothStars = (sec = 3) => seeAll([homeStar, friend.home], sec);
 
 function showComparison(go = true) {
   selectedArtist = null;
