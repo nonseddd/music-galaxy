@@ -2,17 +2,35 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Music galaxy</title>
     <meta
       name="description"
       content="An interactive galaxy of music. Over 100,000 artists are stars, grouped by genre. Find your star and discover what is nearby."
     />
-    <link rel="stylesheet" href="css/style.css?v=328383" />
+    <meta name="theme-color" content="#04050a" />
+    <link rel="stylesheet" href="css/style.css?v=62a78c" />
   </head>
   <body>
-    <canvas id="gl"></canvas
-    ><canvas
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12" stroke-width="3" /></symbol>
+      <symbol id="i-sound" viewBox="0 0 24 24">
+        <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" />
+        <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" />
+      </symbol>
+      <symbol id="i-muted" viewBox="0 0 24 24">
+        <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" />
+        <path d="M16 9.5l5 5M21 9.5l-5 5" />
+      </symbol>
+      <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 7.5L12 3.5l4 4M6 11H5v9h14v-9h-1" /></symbol>
+      <symbol id="i-save" viewBox="0 0 24 24"><path d="M7 4h10v16l-5-4-5 4z" /></symbol>
+      <symbol id="i-saved" viewBox="0 0 24 24"><path d="M7 4h10v16l-5-4-5 4z" fill="currentColor" /></symbol>
+      <symbol id="i-out" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></symbol>
+    </svg>
+    <canvas id="gl"></canvas>
+    <canvas
       id="ui"
       tabindex="0"
       aria-label="Galaxy map of artists. Drag to move, scroll to zoom. Use the search box to find any artist."
@@ -27,20 +45,20 @@
           <form id="f">
             <label for="user">Your ListenBrainz username</label>
             <div class="start">
-              <input id="user" placeholder="Username" autocomplete="off" autocapitalize="none" spellcheck="false" /><button
-                class="go"
-                id="mine"
-                disabled
-              >
-                Find my star
-              </button>
+              <input
+                id="user"
+                placeholder="Username"
+                autocomplete="off"
+                autocapitalize="none"
+                spellcheck="false"
+                enterkeyhint="go"
+              /><button class="go" id="mine" disabled>Find my star</button>
             </div>
           </form>
           <p class="sm mut" id="tip">
             Use Last.fm or Spotify?
-            <a href="https://listenbrainz.org/settings/import/" target="_blank" rel="noopener"
-              >Import your history to ListenBrainz</a
-            >, free.
+            <a href="https://listenbrainz.org/settings/import/" target="_blank" rel="noopener">Import your history</a> first, it’s
+            free.
           </p>
         </div>
         <div class="way">
@@ -48,16 +66,16 @@
             <label for="first">Or an artist you love</label>
             <div class="start">
               <div class="find">
-                <div id="fh"></div>
-                <input id="first" placeholder="Artist" autocomplete="off" spellcheck="false" />
+                <div id="fh" class="hits"></div>
+                <input id="first" placeholder="Artist" autocomplete="off" spellcheck="false" enterkeyhint="go" />
               </div>
-              <button class="go" id="fly" disabled>Loading stars…</button>
+              <button class="go" id="fly" disabled>Take me there</button>
             </div>
           </form>
           <p class="sm mut">No account needed.</p>
         </div>
         <p id="note" role="status"></p>
-        <button id="look">Just look around</button>
+        <button id="look" disabled>Just look around</button>
       </div>
     </section>
 
@@ -67,45 +85,55 @@
           <input
             id="q"
             type="search"
-            placeholder="Find an artist or genre"
-            aria-label="Find an artist or genre"
+            placeholder="Search artists and genres"
+            aria-label="Search artists and genres"
             autocomplete="off"
+            enterkeyhint="search"
           />
-          <div id="hits"></div>
+          <div id="hits" class="hits"></div>
         </div>
         <button id="br">Browse</button><button id="me">My star</button><button id="vs">Compare</button>
       </div>
       <button id="where" title="Where you are. Click for its story">Whole galaxy</button>
       <div id="ctl">
-        <button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button
-        ><button id="all">Zoom all the way out</button>
+        <button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button>
+        <button id="all" aria-label="Zoom all the way out">
+          <span>Zoom all the way out</span><svg class="icon"><use href="#i-out" /></svg>
+        </button>
       </div>
+      <button id="open" hidden></button>
       <div id="dock">
-        <p id="hint">Click a star to meet an artist, or travel with these buttons.</p>
-        <div>
-          <button id="bk" disabled>Back</button><button id="pl" disabled>Play a song</button
-          ><span id="vol"
-            ><button id="vm" aria-label="Mute">
-              <svg
-                viewBox="0 0 24 24"
-                width="22"
-                height="22"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" />
-                <path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" />
-                <path class="q" d="M16 9.5l5 5M21 9.5l-5 5" />
-              </svg></button
-            ><input id="vr" type="range" min="0" max="100" aria-label="Volume" /></span
-          ><button id="ml">More like this</button><button id="sd">Something different</button>
-        </div>
+        <p id="hint">Click a star to meet an artist, or</p>
+        <button id="lucky" class="go">Surprise me</button>
+        <button id="bk" aria-label="Back">
+          <svg class="icon"><use href="#i-back" /></svg>
+        </button>
+        <button id="pl" aria-label="Play a song">
+          <svg class="icon"><use href="#i-play" /></svg>
+        </button>
+        <button id="now"><b></b><span></span><i></i></button>
+        <span id="vol"
+          ><button id="vm" aria-label="Mute">
+            <svg class="icon"><use href="#i-sound" /></svg></button
+          ><input id="vr" type="range" min="0" max="100" aria-label="Volume"
+        /></span>
+        <button id="ml" aria-label="More like this">More like this</button>
+        <button id="sd" aria-label="Something different">Something different</button>
       </div>
-      <button id="open">Open menu</button>
+      <aside id="pane" class="shut">
+        <header id="head">
+          <button id="pb" aria-label="Back">
+            <svg class="icon"><use href="#i-back" /></svg>
+          </button>
+          <span id="face"></span>
+          <div>
+            <h2 id="title"></h2>
+            <p id="sub"></p>
+          </div>
+          <button id="x" aria-label="Close">×</button>
+        </header>
+        <div id="body"></div>
+      </aside>
       <div id="tour" role="dialog" aria-modal="true" aria-labelledby="tt" hidden>
         <div id="spot"></div>
         <div id="tc">
@@ -114,27 +142,28 @@
           <div><button id="ts">Skip</button><span id="tn"></span><button class="go" id="tg">Next</button></div>
         </div>
       </div>
-      <aside id="pane" class="shut" aria-live="polite">
-        <button id="x" aria-label="Close">×</button>
-        <div id="body"></div>
-      </aside>
+      <p id="toast" role="status"></p>
     </div>
     <div class="bar" id="b1"></div>
     <div class="bar" id="b2"></div>
     <div id="cap"></div>
     <script src="config.js?v=7952e3"></script>
-    <script src="js/helpers.js?v=41c869"></script>
-    <script src="js/camera.js?v=acc987"></script>
-    <script src="js/scene.js?v=1a6153"></script>
-    <script src="js/overlay.js?v=89a9d6"></script>
-    <script src="js/taste.js?v=7c3d61"></script>
-    <script src="js/lookup.js?v=fb6567"></script>
-    <script src="js/player.js?v=d3af30"></script>
-    <script src="js/travel.js?v=f4ff01"></script>
-    <script src="js/panels.js?v=24258e"></script>
-    <script src="js/compare.js?v=5432f4"></script>
-    <script src="js/share.js?v=5ad4a3"></script>
-    <script src="js/controls.js?v=73ba8c"></script>
-    <script src="js/main.js?v=907859"></script>
+    <script src="js/helpers.js?v=b7eda9"></script>
+    <script src="js/camera.js?v=f3aecf"></script>
+    <script src="js/scene.js?v=c679a7"></script>
+    <script src="js/overlay.js?v=e16197"></script>
+    <script src="js/taste.js?v=dd5298"></script>
+    <script src="js/lookup.js?v=a64d1c"></script>
+    <script src="js/player.js?v=6db60d"></script>
+    <script src="js/travel.js?v=2b8e12"></script>
+    <script src="js/wiki.js?v=6eaeed"></script>
+    <script src="js/panels.js?v=941070"></script>
+    <script src="js/compare.js?v=610bed"></script>
+    <script src="js/share.js?v=f12065"></script>
+    <script src="js/start.js?v=7e0288"></script>
+    <script src="js/search.js?v=d57b34"></script>
+    <script src="js/tour.js?v=548b49"></script>
+    <script src="js/controls.js?v=7f57f3"></script>
+    <script src="js/main.js?v=6a7d82"></script>
   </body>
 </html>

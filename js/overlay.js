@@ -38,7 +38,7 @@ function armNames(a) {
   }
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  let f = Math.max(12, Math.min(21, viewWidth / 62));
+  let f = Math.max(13, Math.min(21, viewWidth / 62));
   ctx.font = `${f}px Michroma, sans-serif`;
   armPaths.forEach((p, i) => {
     let q = p
@@ -49,7 +49,6 @@ function armNames(a) {
       })
       .filter(Boolean);
     const n = arms[i];
-    const tw = ctx.measureText(n).width;
     const mid = q[Math.floor(q.length * 0.62)];
     const ahead = q[Math.floor(q.length * 0.62) + 3];
     if (!ahead) {
@@ -63,6 +62,12 @@ function armNames(a) {
       len.push(len[j - 1] + Math.hypot(q[j][0] - q[j - 1][0], q[j][1] - q[j - 1][1]));
     }
     const tot = len[q.length - 1];
+    // shrink the long names a bit if their arm is short
+    ctx.font = `${f}px Michroma, sans-serif`;
+    if (ctx.measureText(n).width > tot - 4) {
+      ctx.font = `${f * 0.8}px Michroma, sans-serif`;
+    }
+    const tw = ctx.measureText(n).width;
     let s = (ahead[0] < mid[0] ? 0.38 : 0.62) * tot - tw / 2;
     if (tot < tw) {
       return;
@@ -217,6 +222,77 @@ function drawSpaceEffects(T, dt) {
   }
 }
 
+// names shouldn't hide behind the buttons
+let hudBoxes = [];
+function measureHud() {
+  const parts = ['top', 'where', 'ctl', 'open', 'dock', 'pane'].map(id => byId(id).getBoundingClientRect());
+  hudBoxes = started ? parts.filter(r => r.width).map(r => [r.left, r.top, r.right, r.bottom]) : [];
+}
+
+function drawRing(p, r, color, width, a) {
+  ctx.globalAlpha = a;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.arc(p[0], p[1], r, 0, 7);
+  ctx.stroke();
+}
+
+function drawLines(star, color) {
+  const h = projectStar(star);
+  star.list.forEach((artist, i) => {
+    const k = star.k[i];
+    drawCurve(h, projectStar(artist), { a: 0.07 + 0.8 * k, c: color || genres[artist.g].hex, w: 0.7 + 2.1 * k });
+  });
+}
+
+function drawPerson(star, name, color, textColor, dy, T) {
+  const p = projectStar(star);
+  if (!p) {
+    return;
+  }
+  const size = Math.max(20, Math.min(60, p[2] * 4));
+  drawGlow(p[0], p[1], size * (1 + (reducedMotion ? 0 : 0.07 * Math.sin(T * 2))), color);
+  drawRing(p, 11, color, 1.5, 0.9);
+  if (!reducedMotion) {
+    const k = (T * 0.45) % 1;
+    drawRing(p, 11 + k * 38, color, 1.5, 0.6 * (1 - k));
+  }
+  drawLabel(name, name, p[0], p[1] + dy, 17, { a: 1, c: textColor, m: 'Michroma, sans-serif', force: 1 });
+}
+
+function nameTheirArtists(star, color, l) {
+  star.list.forEach((artist, i) => {
+    if ((l > 5.8 && star.k[i] < 0.4) || artist === selectedArtist || artist === hoveredArtist) {
+      return;
+    }
+    const p = projectStar(artist);
+    if (p) {
+      drawLabel('s' + artist.i, artist.name, p[0], p[1] - Math.max(13, p[2] + 10), 15, { a: 1, c: color });
+    }
+  });
+}
+
+// picking who gets a name is slow, so only do it a few times a second
+let famousHere = [];
+let pickTimer = 0;
+function pickFamous(dt) {
+  if ((pickTimer -= dt) > 0) {
+    return;
+  }
+  pickTimer = 0.15;
+  famousHere = [];
+  for (const [i] of visibleGenres) {
+    for (const artist of artistsByGenre[i]) {
+      const p = projectStar(artist);
+      if (p && p[0] > 0 && p[0] < viewWidth && p[1] > 0 && p[1] < viewHeight) {
+        famousHere.push(artist);
+      }
+    }
+  }
+  famousHere = famousHere.sort((a, b) => b.fame - a.fame).slice(0, 400);
+}
+
 // this got way too long
 function drawOverlay(T, dt) {
   ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
@@ -225,7 +301,7 @@ function drawOverlay(T, dt) {
   if (!started || !artists.length || lightSpeed.v > 0.6) {
     return;
   }
-  labelBoxes = [];
+  labelBoxes = hudBoxes.slice();
   shownLabels = new Map();
   const l = camera.l;
   let small = viewWidth < 600;
@@ -238,145 +314,86 @@ function drawOverlay(T, dt) {
       w: 1.4,
     });
   }
-  if (player.on && player.s) {
+  if (player.on && player.s && !reducedMotion) {
     const p = projectStar(player.s);
-    if (p && !reducedMotion) {
-      for (const q of beat.rings) {
-        const e = q[0] / 1.1;
-        if (e > 1) {
-          continue;
-        }
-        ctx.globalAlpha = 0.6 * q[1] * (1 - e);
-        ctx.strokeStyle = '#8ff0ff';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(p[0], p[1], 10 + e * 46, 0, 7);
-        ctx.stroke();
+    for (const [age, power] of beat.rings) {
+      if (p && age < 1.1) {
+        drawRing(p, 10 + age * 42, '#8ff0ff', 2, 0.6 * power * (1 - age / 1.1));
       }
     }
   }
+  const them = friend && friend.home;
   if (homeStar) {
+    drawLines(homeStar, them && myColor);
+  }
+  if (them) {
+    drawLines(them, friendColor);
+  }
+  if (homeStar && them) {
     const h = projectStar(homeStar);
-    homeStar.list.forEach((other, i) => {
-      const k = homeStar.k[i];
-      const c = friend ? myColor : genres[other.g].hex;
-      drawCurve(h, projectStar(other), { a: 0.07 + 0.8 * k, c, w: 0.7 + 2.1 * k });
-    });
-    if (friend && friend.home) {
-      const B = friend.home;
-      const p = projectStar(B);
-      B.list.forEach((other, i) =>
-        drawCurve(p, projectStar(other), { a: 0.07 + 0.8 * B.k[i], c: friendColor, w: 0.7 + 2.1 * B.k[i] })
+    const p = projectStar(them);
+    drawCurve(h, p, { a: 0.95, c: '#ffffff', w: 2, d: [3, 8], s: -T * (reducedMotion ? 0 : 18) });
+    if (h && p && Math.hypot(h[0] - p[0], h[1] - p[1]) > 110) {
+      drawLabel(
+        'score',
+        friend.score + '% similar',
+        (h[0] + p[0]) / 2 + (p[1] - h[1]) * 0.07,
+        (h[1] + p[1]) / 2 - (p[0] - h[0]) * 0.07 - 14,
+        15,
+        { a: 1, c: '#ffffff', force: 1 }
       );
-      drawCurve(h, p, { a: 0.95, c: '#ffffff', w: 2, d: [3, 8], s: -T * (reducedMotion ? 0 : 18) });
-      if (h && p && friend.score != null && Math.hypot(h[0] - p[0], h[1] - p[1]) > 110) {
-        drawLabel(
-          'score',
-          friend.score + '% similar',
-          (h[0] + p[0]) / 2 + (p[1] - h[1]) * 0.07,
-          (h[1] + p[1]) / 2 - (p[0] - h[0]) * 0.07 - 14,
-          15,
-          { a: 1, c: '#ffffff', force: 1 }
-        );
-      }
-      if (p) {
-        drawGlow(p[0], p[1], Math.max(20, Math.min(60, p[2] * 4)), friendColor);
-        ctx.globalAlpha = 0.9;
-        ctx.strokeStyle = friendColor;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(p[0], p[1], 11, 0, 7);
-        ctx.stroke();
-        drawLabel('pal', friend.user, p[0], p[1] - 25, 17, { a: 1, c: '#ffc4ee', m: 'Michroma, sans-serif', force: 1 });
+    }
+  }
+  if (homeStar && !them) {
+    const other = listener.sets[1 - listener.i];
+    const was = other && other.home;
+    const p = was && projectStar(was);
+    if (p && (was.g !== homeStar.g || Math.hypot(was.ox - homeStar.ox, was.oy - homeStar.oy) > 9)) {
+      drawCurve(p, projectStar(homeStar), { a: 0.4, c: '#9fc4ff', d: [2, 7], w: 1.6 });
+      drawGlow(p[0], p[1], 12, '#9fc4ff', 0.7);
+      if (l < 6.8 + farShift) {
+        drawLabel('prev', 'You, ' + other.label.toLowerCase(), p[0], p[1] - 16, 14, { a: 1, c: '#b9d4ff', force: 1 });
       }
     }
-    const artist = !friend && listener.sets[1 - listener.i] && listener.sets[1 - listener.i].home;
-    if (artist && (artist.g !== homeStar.g || Math.hypot(artist.ox - homeStar.ox, artist.oy - homeStar.oy) > 9)) {
-      let p = projectStar(artist);
-      if (p) {
-        drawCurve(p, h, { a: 0.4, c: '#9fc4ff', d: [2, 7], w: 1.6 });
-        drawGlow(p[0], p[1], 12, '#9fc4ff', 0.7);
-        if (l < 6.8 + farShift) {
-          drawLabel('prev', 'You, ' + listener.sets[1 - listener.i].label.toLowerCase(), p[0], p[1] - 16, 14, {
-            a: 1,
-            c: '#b9d4ff',
-            force: 1,
-          });
-        }
-      }
-    }
-    if (currentTrip) {
-      drawCurve(projectStar(currentTrip.from), projectStar(currentTrip.to), {
-        a: 0.95,
-        c: '#8ff0ff',
-        w: 2,
-        d: [10, 8],
-        s: -T * (reducedMotion ? 0 : 26),
-      });
-    }
-    if (h) {
-      const r = Math.max(20, Math.min(60, h[2] * 4)) * (1 + (reducedMotion ? 0 : 0.07 * Math.sin(T * 2)));
-      drawGlow(h[0], h[1], r, '#ffc983');
-      ctx.strokeStyle = '#ffc983';
-      ctx.lineWidth = 1.5;
-      ctx.globalAlpha = 0.9;
-      ctx.beginPath();
-      ctx.arc(h[0], h[1], 11, 0, 7);
-      ctx.stroke();
-      if (!reducedMotion) {
-        const k = (T * 0.45) % 1;
-        ctx.globalAlpha = 0.6 * (1 - k);
-        ctx.beginPath();
-        ctx.arc(h[0], h[1], 11 + k * 38, 0, 7);
-        ctx.stroke();
-      }
-      drawLabel('you', 'You', h[0], h[1] + 25, 17, { a: 1, c: '#ffd9a6', m: 'Michroma, sans-serif', force: 1 });
-    }
+  }
+  if (currentTrip) {
+    drawCurve(projectStar(currentTrip.from), projectStar(currentTrip.to), {
+      a: 0.95,
+      c: '#8ff0ff',
+      w: 2,
+      d: [10, 8],
+      s: -T * (reducedMotion ? 0 : 26),
+    });
+  }
+  if (them) {
+    drawPerson(them, friend.user, friendColor, '#ffc4ee', -25, T);
+  }
+  if (homeStar) {
+    drawPerson(homeStar, 'You', myColor, '#ffd9a6', 25, T);
   }
   for (const [artist, c] of [
     [selectedArtist, '#8ff0ff'],
     [hoveredArtist, '#ffffff'],
   ]) {
-    if (artist) {
-      const p = projectStar(artist);
-      if (p) {
-        ctx.globalAlpha = 1;
-        ctx.strokeStyle = c;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(p[0], p[1], Math.max(9, p[2] * 1.1), 0, 7);
-        ctx.stroke();
-        drawLabel('s' + artist.i, artist.name, p[0], p[1] - Math.max(20, p[2] * 1.1 + 13), 16, { a: 1, c, force: 1 });
-      }
+    const p = artist && projectStar(artist);
+    if (p) {
+      drawRing(p, Math.max(9, p[2] * 1.1), c, 2, 1);
+      drawLabel('s' + artist.i, artist.name, p[0], p[1] - Math.max(20, p[2] * 1.1 + 13), 16, { a: 1, c, force: 1 });
     }
   }
-  if (homeStar && l < 6.9 && core > 0.5) {
-    homeStar.list.forEach((artist, i) => {
-      if (l > 5.8 && homeStar.k[i] < 0.4) {
-        return;
-      }
-      let p = projectStar(artist);
-      if (p && artist !== selectedArtist && artist !== hoveredArtist) {
-        drawLabel('s' + artist.i, artist.name, p[0], p[1] - Math.max(13, p[2] + 10), 15, { a: 1, c: '#ffd9a6' });
-      }
-    });
-  }
-  if (homeStar && friend && friend.home && l < 6.9 && core > 0.5) {
-    friend.home.list.forEach((artist, i) => {
-      if ((l > 5.8 && friend.home.k[i] < 0.4) || homeStar.list.includes(artist)) {
-        return;
-      }
-      const p = projectStar(artist);
-      if (p && artist !== selectedArtist && artist !== hoveredArtist) {
-        drawLabel('s' + artist.i, artist.name, p[0], p[1] - Math.max(13, p[2] + 10), 15, { a: 1, c: '#ffc4ee' });
-      }
-    });
+  if (l < 6.9 && core > 0.5) {
+    if (homeStar) {
+      nameTheirArtists(homeStar, '#ffd9a6', l);
+    }
+    if (them) {
+      nameTheirArtists(them, '#ffc4ee', l);
+    }
   }
   let aG = ramp(l, 7.25 + farShift, 6.95 + farShift) * ramp(l, 3.4, 4.3) * core;
   const aM = ramp(l, 5.7, 5.15) * core;
   const aA = ramp(l, 5.3, 4.7) * core;
   if (aG > 0.02) {
-    for (const [i, p] of visibleGenres.slice().sort((a, b) => genres[b[0]].c - genres[a[0]].c)) {
+    for (const [i, p] of visibleGenres.slice().sort((a, b) => genres[b[0]].fame - genres[a[0]].fame)) {
       const genre = genres[i];
       drawLabel(
         'g' + genre.n,
@@ -400,26 +417,15 @@ function drawOverlay(T, dt) {
     }
   }
   if (aA > 0.02) {
-    let c = [];
-    for (const [i] of visibleGenres) {
-      for (const artist of artistsByGenre[i]) {
-        const p = projectStar(artist);
-        if (p && p[0] > 0 && p[0] < viewWidth && p[1] > 0 && p[1] < viewHeight) {
-          c.push([artist, p]);
-        }
-      }
-    }
-    c.sort((a, b) => b[0].fame - a[0].fame);
+    pickFamous(dt);
     let n = 0;
-    for (const [artist, p] of c.slice(0, 700)) {
+    for (const artist of famousHere) {
       if (n > (small ? 40 : 95)) {
         break;
       }
-      if (
-        drawLabel('s' + artist.i, artist.name, p[0], p[1] - Math.max(11, p[2] * 0.9 + 9), Math.min(16, 12.5 + artist.fame / 45), {
-          a: aA,
-        })
-      ) {
+      const p = projectStar(artist);
+      const size = Math.min(16, 12.5 + artist.fame / 45);
+      if (p && drawLabel('s' + artist.i, artist.name, p[0], p[1] - Math.max(11, p[2] * 0.9 + 9), size, { a: aA })) {
         n++;
       }
     }
@@ -451,6 +457,6 @@ function drawOverlay(T, dt) {
       paintLabel(v[0], v[1], v[2], v[3], v[4], a);
     }
   }
-  armNames(ramp(l, 7.0 + farShift, 7.4 + farShift) * (document.body.classList.contains('cine') ? 0.5 : 1));
+  armNames(ramp(l, 7.0 + farShift, 7.4 + farShift) * (them ? 0.3 : document.body.classList.contains('cine') ? 0.5 : 1));
   ctx.globalAlpha = 1;
 }

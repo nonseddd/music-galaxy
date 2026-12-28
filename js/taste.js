@@ -165,7 +165,6 @@ function selectSet(i) {
   homeStar = (listener.sets[i] && placeStar(listener.sets[i])) || null;
 }
 
-// remember artists people remove from their star
 const recall = (key, fallback) => {
   try {
     return JSON.parse(localStorage.getItem(key)) ?? fallback;
@@ -182,6 +181,7 @@ const store = (key, value) => {
   }
 };
 
+// artists people removed from their star
 const removedKey = () => 'galaxy-skip-' + normalize(listener.user);
 const removedArtists = () => {
   return recall(removedKey(), []);

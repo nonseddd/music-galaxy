@@ -13,6 +13,9 @@ function onResize() {
   viewHeight = innerHeight;
   resizeCanvases();
   shiftView();
+  byId('ml').textContent = innerWidth > 1000 ? 'More like this' : 'Similar';
+  byId('sd').textContent = innerWidth > 1000 ? 'Something different' : 'Different';
+  byId('hint').textContent = `${touch ? 'Tap' : 'Click'} a star to meet an artist, or`;
 }
 
 let lastFrameTime = 0;
@@ -68,43 +71,45 @@ function update(dt, draw = true) {
 const loadData = name =>
   new Promise((resolve, reject) => {
     document.head.append(
-      element('script', { src: `data/${name}.js?v=f38bba`, onload: () => resolve(window.DATA[name + '.json']), onerror: reject })
+      element('script', { src: `data/${name}.js?v=91dbba`, onload: () => resolve(window.DATA[name + '.json']), onerror: reject })
     );
   });
 
-async function start() {
-  if (!gl) {
-    byId('note').textContent = 'This map needs WebGL, which your browser has turned off.';
-    return;
+// lets the screen redraw between the heavy parts
+const breathe = async () => {
+  if (!document.hidden) {
+    await wait(0);
   }
-  setupWebGL();
-  onResize();
-  addEventListener('resize', onResize);
-  byId('user').value = lastUser();
-  requestAnimationFrame(onFrame);
-  try {
-    const [stars, atlas] = await Promise.all([loadData('stars'), loadData('genres')]);
-    arms = atlas.arms;
-    tagNames = atlas.tags;
-    galaxyRadius = atlas.radius;
-    farShift = Math.log(galaxyRadius / 1170);
-    maxZoom = Math.log(galaxyRadius * 2.3);
-    atlas.links.forEach(([x, y, n]) => genreLinks.set(x * 1000 + y, n));
-    genres = atlas.genres;
-    genres.forEach((genre, i) => {
-      genre.wt = genre.w;
-      genre.w = spinSpeed(genre);
-      const c = hexToRgb(armColors[genre.a]);
-      const k = (((i * 0.618) % 1) - 0.5) * 0.36;
-      let m = (c[0] + c[1] + c[2]) / 3;
-      genre.rgb = [c[0] + k * (1 - m), c[1] - k * 0.25, c[2] - k * (1 - m)].map(v => Math.max(0.12, Math.min(1, v)));
-      genre.hex = rgbToHex(genre.rgb);
-    });
-    rotateGenres();
-    artistsByGenre = genres.map(() => []);
-    soundData = stars.f;
-    const names = stars.name.split('\n');
-    artists = names.map((name, i) => ({
+};
+
+async function loadGalaxy() {
+  const [stars, atlas] = await Promise.all([loadData('stars'), loadData('genres')]);
+  arms = atlas.arms;
+  tagNames = atlas.tags;
+  galaxyRadius = atlas.radius;
+  farShift = Math.log(galaxyRadius / 1170);
+  maxZoom = Math.log(galaxyRadius * 2.3);
+  atlas.links.forEach(([x, y, n]) => genreLinks.set(x * 1000 + y, n));
+  genres = atlas.genres;
+  genres.forEach((genre, i) => {
+    genre.wt = genre.w;
+    genre.w = spinSpeed(genre);
+    const c = hexToRgb(armColors[genre.a]);
+    const k = (((i * 0.618) % 1) - 0.5) * 0.36;
+    let m = (c[0] + c[1] + c[2]) / 3;
+    genre.rgb = [c[0] + k * (1 - m), c[1] - k * 0.25, c[2] - k * (1 - m)].map(v => Math.max(0.12, Math.min(1, v)));
+    genre.hex = rgbToHex(genre.rgb);
+  });
+  rotateGenres();
+  buildArmPaths();
+  await breathe();
+  await paintNebula();
+  soundData = stars.f;
+  artistsByGenre = genres.map(() => []);
+  const list = [];
+  const names = stars.name.split('\n');
+  for (const [i, name] of names.entries()) {
+    const artist = {
       i,
       name,
       fame: stars.fame[i],
@@ -118,35 +123,64 @@ async function start() {
       tags: stars.t[i],
       sec: stars.s[i],
       s: normalize(name),
-    }));
-    for (const artist of artists) {
-      artistsByGenre[artist.g].push(artist);
-      if (!byName.has(artist.s)) {
-        byName.set(artist.s, artist);
-      }
-      let k = lettersOnly(artist.name);
-      if (!byLetters.has(k)) {
-        byLetters.set(k, artist);
-      }
+      key: searchKey(name) || normalize(name),
+    };
+    list.push(artist);
+    artistsByGenre[artist.g].push(artist);
+    if (!byName.has(artist.s)) {
+      byName.set(artist.s, artist);
     }
-    genreSizes = artistsByGenre.map(l => l.length || 1);
-    buildArmPaths();
-    paintNebula();
-    buildStarBuffer();
-    indexTags();
-    byId('fly').textContent = 'Take me there';
-    byId('fly').disabled = false;
-    if (hintCount() > 2) {
-      byId('hint').hidden = true;
+    let k = lettersOnly(name);
+    if (!byLetters.has(k)) {
+      byLetters.set(k, artist);
     }
-    byId('mine').disabled = false;
-    updateDock();
-    document.fonts?.load('16px Michroma');
-    document.fonts?.load('16px Saira');
-  } catch (error) {
-    console.error(error);
-    byId('fly').textContent = 'Couldn’t load';
-    byId('note').textContent = 'The stars didn’t load. Reload the page to try again.';
+    if (i % 12000 === 11999) {
+      await breathe();
+    }
   }
+  artists = list;
+  genreSizes = artistsByGenre.map(l => l.length || 1);
+  genres.forEach((genre, i) => {
+    genre.fame = artistsByGenre[i].slice(0, 40).reduce((t, artist) => t + artist.fame, 0);
+  });
+  buildStarBuffer();
+  await breathe();
+  indexTags();
+  byId('note').textContent = '';
+  updateDock();
+}
+
+let loading = null;
+const loadStars = () =>
+  (loading ??= loadGalaxy().catch(error => {
+    console.error(error);
+    loading = null;
+    byId('intro').classList.remove('linked');
+    byId('note').textContent = 'The stars didn’t load. Check your connection, then try again.';
+  }));
+
+async function start() {
+  if (!gl) {
+    byId('note').textContent = 'This map needs WebGL, which your browser has turned off.';
+    return;
+  }
+  setupWebGL();
+  onResize();
+  addEventListener('resize', onResize);
+  byId('user').value = lastUser();
+  if (location.hash) {
+    byId('intro').classList.add('linked');
+    byId('note').textContent = 'Loading the stars…';
+  }
+  byId('mine').disabled = byId('fly').disabled = byId('look').disabled = false;
+  requestAnimationFrame(onFrame);
+  await loadStars();
+  if (artists.length && location.hash) {
+    enterFromLink();
+  } else if (document.activeElement === byId('first')) {
+    byId('first').oninput();
+  }
+  document.fonts?.load('16px Michroma');
+  document.fonts?.load('16px Saira');
 }
 start();

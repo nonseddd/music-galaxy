@@ -6,6 +6,16 @@ const element = (t, p = {}, ...k) => {
   return e;
 };
 
+const icon = name => {
+  const box = element('span');
+  box.innerHTML = `<svg class="icon"><use href="#i-${name}" /></svg>`;
+  return box.firstChild;
+};
+const button = (text, onclick, className = '') => element('button', { textContent: text, onclick, className });
+const section = (title, ...content) => element('section', {}, element('h3', { textContent: title }), ...content);
+const smallText = (...content) => element('p', { className: 'sm mut' }, ...content);
+const link = (href, text) => element('a', { href, target: '_blank', rel: 'noopener', textContent: text });
+
 let config = window.GALAXY || {};
 const lastfmKey = (config.lastfmKey || '').trim();
 const reducedMotion = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -76,6 +86,8 @@ const lettersOnly = s => {
 
 let byLetters = new Map();
 const renamedArtists = { ye: 'kanye west' };
+// for searching, so "asap rocky" finds A$AP Rocky and "pink" finds P!nk
+const searchKey = s => lettersOnly(s.replace(/(\w)!(?=\w)/g, '$1i').replace(/\s[&+]\s/g, ' and ')).replace(/\$/g, 's');
 const findArtist = n =>
   byName.get(renamedArtists[normalize(n)] || normalize(n)) ||
   (lettersOnly(n).length > 1 ? byLetters.get(lettersOnly(n)) : null) ||

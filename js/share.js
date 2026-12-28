@@ -184,123 +184,121 @@ async function showShareCard() {
     return showMyStar();
   }
   selectedArtist = null;
-  remember('card', showShareCard);
-  let who = listener.user ? listener.user + '’s star' : 'Your star';
   const box = element('div', { className: 'card' }, element('p', { className: 'mut', textContent: 'Making your picture…' }));
-  showPanel(element('h2', { textContent: 'Share ' + (listener.user ? who : 'your star') }), box);
+  showPanel({ title: 'Share ' + (listener.user ? starName() : 'your star'), full: true }, box);
+  remember({ page: 'picture' });
   let c;
   try {
     c = await drawShareCard();
   } catch (error) {
     console.error(error);
     box.replaceChildren(
-      element('p', { textContent: 'The picture didn’t work this time. Try again.' }),
-      element('button', { textContent: 'Try again', onclick: showShareCard })
+      element('p', { textContent: 'The picture didn’t work this time.' }),
+      element('p', { className: 'chips' }, button('Try again', showShareCard))
     );
     return;
   }
-  const file = 'music-galaxy-' + (normalize(listener.user).replace(/[^a-z0-9]+/g, '-') || 'star') + '.png';
+  const name = 'music-galaxy-' + (normalize(listener.user).replace(/[^a-z0-9]+/g, '-') || 'star') + '.png';
   const blob = await new Promise(k => c.toBlob(k, 'image/png'));
-  const f = new File([blob], file, { type: 'image/png' });
-  const b = [];
-  if (navigator.canShare?.({ files: [f] })) {
-    b.push(
-      element('button', {
-        className: 'go',
-        textContent: 'Share',
-        onclick: () =>
-          navigator.share({ files: [f] }).catch(e => {
-            if (e.name !== 'AbortError') {
-              console.error(e);
+  const file = new File([blob], name, { type: 'image/png' });
+  const buttons = [];
+  if (navigator.canShare?.({ files: [file] })) {
+    buttons.push(
+      button(
+        'Share picture',
+        () =>
+          navigator.share({ files: [file] }).catch(error => {
+            if (error.name !== 'AbortError') {
+              console.error(error);
             }
           }),
-      })
+        'go'
+      )
     );
   }
-  b.push(
-    element('button', {
-      className: b.length ? '' : 'go',
-      textContent: 'Save picture',
-      onclick: () => {
+  buttons.push(
+    button(
+      'Save picture',
+      () => {
         const u = URL.createObjectURL(blob);
-        const a = element('a', { href: u, download: file });
+        const a = element('a', { href: u, download: name });
         document.body.append(a);
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(u), 9e3);
       },
-    })
+      buttons.length ? '' : 'go'
+    )
   );
+  if (listener.user) {
+    buttons.push(button(touch ? 'Send link' : 'Copy link', copyStarLink));
+  }
   let img = element('img', {
-    alt: `${who} on the music galaxy, in ${genres[homeStar.g].n}`,
+    alt: `${starName()} on the music galaxy, in ${genres[homeStar.g].n}`,
     src: c.toDataURL('image/jpeg', 0.92),
   });
   box.replaceChildren(
     img,
-    element('div', { className: 'chips', style: 'margin-top:12px' }, ...b),
+    element('p', { className: 'chips' }, ...buttons),
+    ...(listener.user ? [smallText('Friends who open your link see your star, and can compare it with theirs.')] : []),
     ...(listener.sets.length > 1
       ? [
-          element('p', { className: 'sm mut', style: 'margin:14px 0 6px', textContent: 'Show listening from' }),
-          element(
-            'div',
-            { className: 'seg' },
-            ...listener.sets.map((x, i) => {
-              const button = element('button', {
-                textContent: x.label,
-                onclick: () => {
+          section(
+            'Show listening from',
+            element(
+              'div',
+              { className: 'seg' },
+              ...listener.sets.map((x, i) => {
+                const b = button(x.label, () => {
                   selectSet(i);
                   showShareCard();
-                },
-              });
-              button.setAttribute('aria-pressed', i === listener.i);
-              return button;
-            })
+                });
+                b.setAttribute('aria-pressed', i === listener.i);
+                return b;
+              })
+            )
           ),
         ]
       : [])
   );
 }
 
+const copyStarLink = () => sendLink(starName(), location.href.split('#')[0] + '#' + new URLSearchParams({ star: listener.user }));
+
 function showAbout() {
   selectedArtist = null;
-  remember('about', showAbout);
+  const scenes = genres.reduce((a, q) => a + q.m.length, 0);
   showPanel(
-    element('h2', { textContent: 'How the galaxy works' }),
+    { title: 'How it works', sub: num(artists.length) + ' artists, ' + genres.length + ' genres' },
     ...[
       [
         'Arms and genres',
-        `${genres.length} genres sit on ${arms.length} arms, and split into ${genres.reduce((a, q) => a + q.m.length, 0).toLocaleString()} smaller scenes when you zoom in. Click any name for its story.`,
+        `The ${arms.length} arms are the big kinds of music. Each cluster on them is a genre, and those split into ${num(scenes)} smaller scenes when you zoom in.`,
       ],
       [
-        'Distance from the core',
-        'Genres with more famous artists sit closer to the pulsar. Inside a genre, the best-known artists are near its middle.',
+        'Where things are',
+        'Genres with more famous artists sit closer to the pulsar in the middle. Inside a genre, the best-known artists are near its center.',
       ],
-      ['Your lines', 'The brighter the line, the more you play that artist.'],
-      ['The pulsar', 'The star in the middle beats along with whatever is playing, and takes on the color of its genre.'],
-      [
-        'Song previews',
-        'They come from Apple’s public search and last 30 seconds. Each one links to the full song on Apple Music.',
-      ],
+      ['Your star', 'It sits in the genre you play the most. The lines go to your artists, and brighter means more plays.'],
+      ['The pulsar', 'It beats along with whatever is playing, and takes on the color of that genre.'],
       ['Similar artists', 'Matched by shared genre tags first, then by how the songs sound.'],
       [
         'Comparing stars',
         'The match is 60% how much your genres overlap (nearby genres count a little), 25% the artists you share, and 15% how your music sounds.',
       ],
+      ['Song previews', 'They come from Apple’s public search and last 30 seconds. Each one links to the full song.'],
       [
         'What’s missing',
-        `${artists.length.toLocaleString()} artists so far. Genres and popularity are mostly from about 2021. Some newer artists were added by hand, and their fame is an estimate.`,
+        'Genres and popularity are mostly from about 2021. Newer artists were added after that, and their fame is an estimate.',
       ],
       [
         'Credits',
-        'Artist data is from Spotify, through public research datasets. Genre stories were written for this site, and the live extracts come from Wikipedia. Listening data comes from ListenBrainz, which can import Last.fm and Spotify history for free.',
+        'Artist data is from Spotify, through public research datasets. Pictures and descriptions of artists are from Wikipedia. Listening data comes from ListenBrainz.',
       ],
-    ].map(([h, p]) => element('section', {}, element('h3', { textContent: h }), element('p', { textContent: p }))),
-    element(
-      'p',
-      { style: 'margin-top:14px' },
-      element('a', { href: 'https://www.last.fm', target: '_blank', rel: 'noopener', textContent: 'Last.fm' }),
-      ' and ',
-      element('a', { href: 'https://listenbrainz.org', target: '_blank', rel: 'noopener', textContent: 'ListenBrainz' })
-    )
+    ].map(([title, text]) => section(title, element('p', { textContent: text }))),
+    ...(touch
+      ? []
+      : [section('Keys', element('p', { textContent: 'Press / to search, space to play or pause, and Esc to close this.' }))])
   );
+  remember({ page: 'about' });
 }

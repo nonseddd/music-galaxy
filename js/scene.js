@@ -363,7 +363,7 @@ function resizePulsar(w, h) {
   }
 }
 
-let softTexture;
+let softTexture = null;
 let softTarget;
 let softWidth = 0;
 let softHeight = 0;
@@ -423,9 +423,9 @@ function buildArmPaths() {
 let nebulaRadius = 2050;
 
 // just kept changing numbers till it looked good
-function paintNebula() {
+async function paintNebula() {
   nebulaRadius = galaxyRadius * 1.16;
-  const N = Math.min(2048, gl.getParameter(gl.MAX_TEXTURE_SIZE));
+  const N = 1024;
   let canvas = element('canvas', { width: N, height: N });
   let g = canvas.getContext('2d');
   const R = nebulaRadius;
@@ -455,7 +455,7 @@ function paintNebula() {
   put(blue, 0, 0, galaxyRadius * 1.08, 0.13);
   put(blue, 0, 0, 430, 0.3);
   put(pale, 0, 0, 230, 0.16);
-  armPaths.forEach((p, a) => {
+  for (const [a, p] of armPaths.entries()) {
     let tint = blob(armColors[a]);
     const neighbour = blob(armColors[(a + 1) % armColors.length]);
     p.forEach((q, i) => {
@@ -476,7 +476,8 @@ function paintNebula() {
         put(pink, q[0] + randomSpread() * 40, q[1] + randomSpread() * 40, 10 + random() * 24, 0.3);
       }
     });
-  });
+    await breathe();
+  }
   cloudTexture = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, cloudTexture);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, canvas);
@@ -765,3 +766,17 @@ function updateLightSpeed(dt) {
   lightSpeed.p = (lightSpeed.p + dt * (0.15 + lightSpeed.v * lightSpeed.v * 2.1)) % 1000;
   lightSpeed.f = Math.max(0, lightSpeed.f - dt * 1.5);
 }
+
+// phones throw the graphics away when the page sits in the background for a while
+byId('gl').addEventListener('webglcontextlost', event => event.preventDefault());
+byId('gl').addEventListener('webglcontextrestored', () => {
+  pulsarWidth = 0;
+  softWidth = 0;
+  softTexture = null;
+  cloudTexture = null;
+  setupWebGL();
+  if (artists.length) {
+    paintNebula();
+    starBuffer = createBuffer(starData, gl.DYNAMIC_DRAW);
+  }
+});

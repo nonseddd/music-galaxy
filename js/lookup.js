@@ -119,6 +119,7 @@ function addStar(name, gi, tags, fame = 45) {
     tags: tg,
     sec: [],
     s: normalize(name),
+    key: searchKey(name) || normalize(name),
   };
   artists.push(s);
   artistsByGenre[gi].push(s);
@@ -527,6 +528,7 @@ async function readRest(who, { r, total }) {
   }
   swap(l, `Based on all ${num(r.n)} plays.`);
   who.sets.forEach(s => delete s.part);
+  who.more = null;
   if (listener === who) {
     store('galaxy-history', {
       user: normalize(who.user),
@@ -534,82 +536,26 @@ async function readRest(who, { r, total }) {
       newest: r.newest,
       list: l.slice(0, 400).map(a => [a.n, a.id, a.c]),
     });
+    saveStar();
   }
   redraw(who);
 }
 
+// show the new numbers without losing your place on the page
 function redraw(who) {
-  const p = byId('pane');
-  if (p.classList.contains('shut') || (p.contains(document.activeElement) && /INPUT/.test(document.activeElement.tagName))) {
+  if (pane.classList.contains('shut') || document.activeElement.tagName === 'INPUT') {
     return;
   }
-  const y = p.scrollTop;
-  const k = visited[visited.length - 1]?.key;
-  if (k === 'me' && listener === who) {
-    showMyStar();
-  } else if (k === 'vs') {
+  const page = new URLSearchParams(location.hash.slice(1));
+  const y = byId('body').scrollTop;
+  const full = pane.classList.contains('full');
+  if (page.has('with') && friend && homeStar) {
     showComparison(false);
+  } else if (listener === who && sameUser(page.get('star'), who.user)) {
+    showMyStar();
   } else {
     return;
   }
-  p.scrollTop = y;
-}
-const musicWords =
-  /\b(music|genre|rap|hip[- ]hop|rock|metal|jazz|punk|song|singer|band|dance|techno|house|folk|blues|electronic|dj)\b/i;
-const wikiMemo = new Map();
-
-async function fetchWiki(titles) {
-  for (const t of titles) {
-    if (!t) {
-      continue;
-    }
-    if (!wikiMemo.has(t)) {
-      wikiMemo.set(
-        t,
-        fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(t.replace(/ /g, '_')))
-          .then(r => (r.ok ? r.json() : null))
-          .catch(e => {
-            console.warn('Wikipedia request failed', e);
-            return null;
-          })
-      );
-    }
-    const j = await wikiMemo.get(t);
-    if (j && j.type === 'standard' && musicWords.test((j.description || '') + ' ' + j.extract.slice(0, 400))) {
-      return j;
-    }
-  }
-  return null;
-}
-
-function wikiSection(titles) {
-  const section = element('section', { hidden: true });
-  fetchWiki(titles).then(j => {
-    if (!j) {
-      return;
-    }
-    section.hidden = false;
-    section.append(
-      element('h3', { textContent: 'From Wikipedia' }),
-      element('p', { className: 'wk', textContent: j.extract }),
-      element(
-        'p',
-        { className: 'sm mut', style: 'margin-top:8px' },
-        element('a', {
-          href: j.content_urls.desktop.page,
-          target: '_blank',
-          rel: 'noopener',
-          textContent: 'Read “' + j.title + '”',
-        }),
-        ' · ',
-        element('a', {
-          href: 'https://creativecommons.org/licenses/by-sa/4.0/',
-          target: '_blank',
-          rel: 'noopener',
-          textContent: 'CC BY-SA',
-        })
-      )
-    );
-  });
-  return section;
+  byId('body').scrollTop = y;
+  pane.classList.toggle('full', full);
 }

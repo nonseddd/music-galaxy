@@ -1,34 +1,113 @@
-let visited = [];
 let travelled = [];
 let lastStar = null;
 const currentArtist = () => selectedArtist || lastStar;
 
-function remember(key, go) {
-  if (visited.length && visited[visited.length - 1].key === key) {
-    visited.pop();
-  }
-  visited.push({ key, go });
-  if (visited.length > 80) {
-    visited.shift();
+// every page has its own address, so links and the back button work
+const historyDepth = () => history.state?.depth || 0;
+
+function remember(page) {
+  const address = '#' + new URLSearchParams(page);
+  if (address !== location.hash) {
+    history.pushState({ depth: historyDepth() + 1 }, '', address);
   }
   updateDock();
 }
 
-function goBack() {
-  visited.pop();
-  const v = visited.pop();
-  if (v) {
-    v.go();
-  } else {
-    visited = [];
-    closePanel();
-    flyTo(homeView(), 2.2);
+function goHome() {
+  if (location.hash) {
+    history.replaceState(null, '', location.pathname + location.search);
   }
-  updateDock();
+  closePanel();
+  flyTo(homeView(), 2.2);
 }
+
+const goBack = () => (historyDepth() ? history.back() : goHome());
+
+function openLink() {
+  const page = new URLSearchParams(location.hash.slice(1));
+  const artist = page.has('artist') && findArtist(page.get('artist'));
+  const genre = genres.findIndex(q => q.n === page.get('genre'));
+  const scene = genre < 0 ? -1 : genres[genre].m.indexOf(page.get('scene'));
+  if (artist) {
+    showArtist(artist);
+  } else if (scene >= 0) {
+    showScene(genre, scene);
+  } else if (genre >= 0) {
+    showGenre(genre);
+  } else if (page.has('star') || page.has('with')) {
+    openStarLink(page.get('star') || '', page.get('with') || '');
+  } else {
+    const open = { browse: showBrowse, about: showAbout, picture: showShareCard, compare: showCompare }[page.get('page')];
+    if (open) {
+      open();
+    } else {
+      goHome();
+    }
+  }
+}
+
+addEventListener('popstate', () => {
+  if (started && !lightSpeed.on) {
+    openLink();
+  }
+});
+
+async function sendLink(title, url) {
+  if (touch && navigator.share) {
+    try {
+      await navigator.share({ title: title + ' · Music galaxy', url });
+    } catch (error) {
+      if (error.name !== 'AbortError') {
+        console.error(error);
+      }
+    }
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    showToast('Link copied');
+  } catch (error) {
+    console.warn(error);
+    prompt('Copy this link', url);
+  }
+}
+
+const shareLink = title => sendLink(title, location.href);
+
+let toastTimer = 0;
+function showToast(text) {
+  byId('toast').textContent = text;
+  byId('toast').classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => byId('toast').classList.remove('on'), 2200);
+}
+
 function updateDock() {
-  byId('bk').disabled = visited.length < 2 && byId('pane').classList.contains('shut');
+  const artist = currentArtist();
+  byId('dock').classList.toggle('fresh', !artist);
+  byId('bk').disabled = byId('pb').disabled = !historyDepth();
+  if (artist) {
+    byId('now').firstElementChild.textContent = artist.name;
+  }
   updatePlayer();
+}
+
+// what people saved for later and which genres they've been to
+const savedArtists = () => recall('galaxy-saved', []);
+const seenGenres = () => recall('galaxy-seen', []);
+
+function toggleSaved(artist) {
+  const names = savedArtists();
+  const on = !names.includes(artist.name);
+  store('galaxy-saved', on ? [artist.name, ...names] : names.filter(n => n !== artist.name));
+  showToast(on ? 'Saved. Find it under Browse' : 'Removed from saved');
+}
+
+function markSeen(i) {
+  const names = seenGenres();
+  if (!names.includes(genres[i].n)) {
+    store('galaxy-seen', [...names, genres[i].n]);
+  }
 }
 
 const notSeenYet = s => !travelled.includes(s) && !(homeStar && homeStar.list.includes(s));
@@ -84,45 +163,43 @@ function surprise() {
 
 function showBrowse() {
   selectedArtist = null;
-  remember('browse', showBrowse);
+  const seen = new Set(seenGenres());
+  const saved = savedArtists().map(findArtist).filter(Boolean);
+  const recent = [...new Set(travelled)].slice(-8).reverse();
   showPanel(
-    element('h2', { textContent: 'Browse' }),
-    element('p', { style: 'margin:10px 0 14px', textContent: 'Pick a kind of music, or let the galaxy choose.' }),
-    element('button', { className: 'go', textContent: 'Surprise me', onclick: surprise }),
-    element(
-      'section',
-      {},
-      ...arms.map((a, k) => {
-        let l = genres
-          .map((q, i) => [q, i])
-          .filter(x => x[0].a === k)
-          .sort(
-            (x, y) =>
-              artistsByGenre[y[1]].slice(0, 40).reduce((t, artist) => t + artist.fame, 0) -
-              artistsByGenre[x[1]].slice(0, 40).reduce((t, artist) => t + artist.fame, 0)
-          );
-        const i = element('i');
-        i.style.background = armColors[k];
+    { title: 'Browse', sub: seen.size ? `You've been to ${seen.size} of ${genres.length} genres` : 'Pick a kind of music' },
+    button('Surprise me', surprise, 'go'),
+    ...(saved.length ? [section('Saved for later', expandableChips(saved))] : []),
+    ...(recent.length ? [section('Where you just were', artistChips(recent))] : []),
+    section(
+      'Genres',
+      ...arms.map((arm, k) => {
+        const list = genres.map((q, i) => i).filter(i => genres[i].a === k);
+        list.sort((a, b) => genres[b].fame - genres[a].fame);
+        const been = list.filter(i => seen.has(genres[i].n)).length;
+        const dot = element('i');
+        dot.style.background = armColors[k];
         return element(
           'details',
           {},
-          element('summary', {}, i, a, element('span', { textContent: l.length + ' genres' })),
+          element(
+            'summary',
+            {},
+            dot,
+            arm,
+            element('span', { textContent: been ? `${been} of ${list.length} seen` : list.length + ' genres' })
+          ),
           element(
             'div',
             { className: 'chips' },
-            ...l.map(([q, i]) => element('button', { textContent: q.n, onclick: () => showGenre(i) }))
+            ...list.map(i => button(genres[i].n, () => showGenre(i), seen.has(genres[i].n) ? 'seen' : ''))
           )
         );
       })
     ),
-    element(
-      'p',
-      { style: 'margin-top:18px' },
-      element('button', { textContent: 'Show me around', onclick: startTour }),
-      ' ',
-      element('button', { textContent: 'How this works', onclick: showAbout })
-    )
+    element('section', { className: 'chips' }, button('Show me around', startTour), button('How this works', showAbout))
   );
+  remember({ page: 'browse' });
 }
 
 let currentPlace = -9;
@@ -133,6 +210,7 @@ function updatePlace(dt) {
     return;
   }
   placeTimer = 0.25;
+  measureHud();
   let b = -1;
   if (started && camera.l < 6.7) {
     let m = 1.3;
@@ -147,20 +225,11 @@ function updatePlace(dt) {
       b = -2;
     }
   }
+  byId('all').classList.toggle('far', camera.l > homeView().l - 0.25);
   if (b === currentPlace) {
     return;
   }
   currentPlace = b;
+  byId('where').classList.toggle('all', b === -1);
   byId('where').textContent = b === -2 ? 'The pulsar' : b < 0 ? 'Whole galaxy' : arms[genres[b].a] + ' › ' + genres[b].n;
-}
-
-const hintCount = () => {
-  return recall('galaxy-hints', 0);
-};
-function countHint() {
-  let n = hintCount() + 1;
-  store('galaxy-hints', n);
-  if (n > 2) {
-    byId('hint').hidden = true;
-  }
 }

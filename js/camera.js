@@ -33,7 +33,7 @@ let farShift = 0;
 
 const tiltForZoom = l => {
   const k = ramp(l, Math.log(90), Math.log(1900) + farShift);
-  return 0.3 + 0.62 * k * k;
+  return 0.3 + (isWideScreen() ? 0.62 : 0.24) * k * k;
 };
 
 let cosTurn = 1;
@@ -85,8 +85,8 @@ function unproject(x, y) {
   return [camera.x + X * cosTurn - Y * sinTurn, camera.y + X * sinTurn + Y * cosTurn];
 }
 
-const isWideScreen = () => innerWidth > 760;
-const homeDistance = () => (isWideScreen() ? 1.34 : 1.84) * galaxyRadius;
+const isWideScreen = () => innerWidth > 600;
+const homeDistance = () => (isWideScreen() ? 1.34 : 1.72) * galaxyRadius;
 
 const homeView = () => {
   const d = (isWideScreen() ? -0.107 : -0.05) * galaxyRadius;

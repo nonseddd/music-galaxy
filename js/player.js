@@ -104,6 +104,11 @@ function speaker(open) {
       updatePlayer();
     });
   }
+  a.addEventListener('timeupdate', () => {
+    if (player.a === a) {
+      showProgress();
+    }
+  });
   a.addEventListener('playing', () => {
     if (player.a === a) {
       connectBeat();
@@ -341,7 +346,7 @@ function setVolume(v) {
   }
   byId('vr').value = v;
   byId('vr').style.setProperty('--v', v + '%');
-  byId('vol').classList.toggle('quiet', !v);
+  byId('vm').replaceChildren(icon(v ? 'sound' : 'muted'));
   byId('vm').setAttribute('aria-label', v ? 'Mute' : 'Unmute');
   byId('vm').setAttribute('aria-pressed', !v);
 }
@@ -377,79 +382,76 @@ const togglePlay = artist => {
 };
 
 function updatePlayer() {
-  let c = currentArtist();
-  const b = byId('pl');
-  const mineNow = c && player.s === c;
-  if (b) {
-    b.disabled = !c;
-    b.textContent = mineNow && player.on ? 'Pause' : 'Play a song';
+  const artist = currentArtist();
+  if (artist) {
+    const mine = player.s === artist;
+    const on = mine && player.on;
+    byId('pl').replaceChildren(icon(on ? 'pause' : 'play'));
+    byId('pl').setAttribute('aria-label', on ? 'Pause' : 'Play a song');
+    byId('now').children[1].textContent = mine && player.t ? player.t.trackName : genres[artist.g].n;
+    showProgress();
   }
-  const x = byId('lb');
-  if (!x) {
-    return;
-  }
-  const artist = x.star;
-  const isPlaying = player.s === artist;
-  x.replaceChildren(
-    element(
-      'div',
-      { className: 'chips' },
-      element('button', {
-        className: 'go',
-        textContent: isPlaying && player.on ? 'Pause' : 'Play a song',
-        onclick: () => togglePlay(artist),
-      }),
-      ...(isPlaying && player.t && songCache.get(artist).length > 1
-        ? [element('button', { textContent: 'Another song', onclick: () => playSong(artist, 1) })]
-        : [])
-    ),
-    ...(isPlaying && player.t
-      ? [
-          element('p', { style: 'margin-top:8px' }, element('b', { textContent: player.t.trackName })),
-          element(
-            'p',
-            { className: 'sm mut' },
-            element('a', {
-              href: player.t.trackViewUrl,
-              target: '_blank',
-              rel: 'noopener',
-              textContent: 'Listen on Apple Music',
-            }),
-            '. Preview courtesy of iTunes.'
-          ),
-        ]
-      : isPlaying && player.note
-        ? [element('p', { className: 'sm mut', style: 'margin-top:8px', textContent: player.note })]
-        : []),
+  byId('lb')?.update();
+}
+
+function showProgress() {
+  const a = player.a;
+  const part = player.s === currentArtist() && a.duration ? a.currentTime / a.duration : 0;
+  byId('now').lastElementChild.style.width = part * 100 + '%';
+}
+
+function listenBox(artist) {
+  const play = button('', () => togglePlay(artist), 'go with');
+  const save = button(
+    '',
+    () => {
+      toggleSaved(artist);
+      box.update();
+    },
+    'with'
+  );
+  const song = element('div', { className: 'song' });
+  const name = encodeURIComponent(artist.name);
+  const box = element(
+    'section',
+    { id: 'lb' },
+    element('p', { className: 'chips' }, play, save, shareButton(artist.name)),
+    song,
     element(
       'p',
-      { className: 'sm', style: 'margin-top:8px' },
+      { className: 'sm' },
       'Full songs: ',
-      element('a', {
-        href: 'https://open.spotify.com/search/' + encodeURIComponent(artist.name),
-        target: '_blank',
-        rel: 'noopener',
-        textContent: 'Spotify',
-      }),
+      link('https://open.spotify.com/search/' + name, 'Spotify'),
       ' · ',
-      element('a', {
-        href: 'https://music.youtube.com/search?q=' + encodeURIComponent(artist.name),
-        target: '_blank',
-        rel: 'noopener',
-        textContent: 'YouTube Music',
-      }),
+      link('https://music.youtube.com/search?q=' + name, 'YouTube Music'),
       ' · ',
-      element('a', {
-        href: 'https://www.last.fm/music/' + encodeURIComponent(artist.name).replace(/%20/g, '+'),
-        target: '_blank',
-        rel: 'noopener',
-        textContent: 'Last.fm',
-      })
+      link('https://www.last.fm/music/' + name.replace(/%20/g, '+'), 'Last.fm')
     )
   );
+  box.update = () => {
+    const mine = player.s === artist;
+    const on = mine && player.on;
+    const saved = savedArtists().includes(artist.name);
+    play.replaceChildren(icon(on ? 'pause' : 'play'), on ? 'Pause' : 'Play a song');
+    save.replaceChildren(icon(saved ? 'saved' : 'save'), saved ? 'Saved' : 'Save');
+    if (!mine || !player.t) {
+      song.track = null;
+      song.replaceChildren(...(mine && player.note ? [smallText(player.note)] : []));
+    } else if (song.track !== player.t) {
+      song.track = player.t;
+      const t = player.t;
+      song.replaceChildren(
+        element('img', { src: t.artworkUrl100, alt: '', width: 56, height: 56 }),
+        element(
+          'div',
+          {},
+          element('b', { textContent: t.trackName }),
+          smallText(link(t.trackViewUrl, 'Listen on Apple Music'), '. Preview courtesy of iTunes.')
+        ),
+        ...(songCache.get(artist).length > 1 ? [button('Next song', () => playSong(artist, 1))] : [])
+      );
+    }
+  };
+  box.update();
+  return box;
 }
-const listenBox = s => {
-  const section = element('section', { id: 'lb' });
-  section.star = s;
-  return section;
-};
