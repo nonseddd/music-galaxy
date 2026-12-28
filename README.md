@@ -2,6 +2,7 @@
 
 A map of about 100,000 artists. Every artist is a star, every genre is a cluster, and the big genres are the arms.
 Type an artist you like and you land on their star, with similar music around it.
+There's a pulsar in the middle that beats along with whatever song is playing.
 
 I had AI compile all the artists and genres and organize them.
 
