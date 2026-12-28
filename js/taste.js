@@ -289,6 +289,7 @@ function toggleArtist(s) {
       listener.mine
         ? undefined
         : Math.max(...t.list.map((x) => x[2] || 0), 1) * 0.5,
+      1,
     ]);
   }
   placeStar(t);

@@ -15,8 +15,11 @@ function onResize() {
   resizeCanvases();
   shiftView();
 }
+
+
 let lastFrameTime = 0;
 let clock = 0;
+
 function onFrame(t) {
   requestAnimationFrame(onFrame);
   const raw = (t - lastFrameTime) / 1000 || 0;
@@ -63,6 +66,7 @@ function update(dt, draw = true) {
   }
 }
 
+
 const loadData = (name) =>
   new Promise((resolve, reject) => {
     document.head.append(
@@ -73,6 +77,7 @@ const loadData = (name) =>
       }),
     );
   });
+
 async function start() {
   if (!gl) {
     byId('note').textContent =
@@ -131,7 +136,7 @@ async function start() {
       if (!byName.has(artist.s)) {
         byName.set(artist.s, artist);
       }
-      const k = lettersOnly(artist.name);
+      let k = lettersOnly(artist.name);
       if (!byLetters.has(k)) {
         byLetters.set(k, artist);
       }

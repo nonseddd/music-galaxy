@@ -20,8 +20,8 @@ function compareSets(a, b) {
 			(t, [i, u]) => t + y.reduce((v, [j, w]) => v + u * w * near(i, j), 0),
 			0,
 		)
-	let A = a.home
-	let B = b.home
+	const A = a.home
+	const B = b.home
 	const genre = Math.min(
 		1,
 		k(A.share, B.share) / Math.sqrt(k(A.share, A.share) * k(B.share, B.share)),
@@ -31,11 +31,11 @@ function compareSets(a, b) {
 		return new Map(l.map((x) => [x[0], x[1] / t]))
 	}
 	const m = part(a.list)
-	let n = part(b.list)
+	const n = part(b.list)
 	let both = [...m.keys()]
 		.filter((x) => n.has(x))
 		.sort((x, y) => m.get(y) + n.get(y) - m.get(x) - n.get(x))
-	let art = Math.sqrt(
+	const art = Math.sqrt(
 		both.reduce((t, x) => t + Math.min(m.get(x), n.get(x)), 0),
 	)
 	const sound = Math.exp(-Math.hypot(...A.f.map((v, i) => v - B.f[i])) / 8)
@@ -92,13 +92,12 @@ function showCompare() {
 	)
 }
 
-
 function sharedPicks(a, b, n) {
 	const h = (x) => new Set(x.list.map((y) => y[0]))
-	const A = h(a)
-	let B = h(b)
+	let A = h(a)
+	const B = h(b)
 	const x = similarArtists(a.list, 500, (o) => !B.has(o))
-	const y = new Map(
+	let y = new Map(
 		similarArtists(b.list, 500, (o) => !A.has(o)).map((o, i) => [o, i]),
 	)
 	const l = x
@@ -110,11 +109,12 @@ function sharedPicks(a, b, n) {
 	return l
 }
 
+
 function showBothStars(sec = 3) {
-	const artist = friend.home
-	let x = worldX(homeStar)
-	let y = worldY(homeStar)
-	let u = worldX(artist)
+	let artist = friend.home
+	const x = worldX(homeStar)
+	const y = worldY(homeStar)
+	const u = worldX(artist)
 	const v = worldY(artist)
 	const d = Math.hypot(u - x, v - y)
 	return flyTo(
@@ -127,6 +127,7 @@ function showBothStars(sec = 3) {
 		sec,
 	)
 }
+
 function showComparison(go = true) {
 	if (!homeStar || !friend) {
 		return showMyStar()
@@ -134,11 +135,11 @@ function showComparison(go = true) {
 	selectedArtist = null
 	currentTrip = null
 	remember('vs', showComparison)
-	let a = listener.sets[listener.i]
-	const b = friendSet()
+	const a = listener.sets[listener.i]
+	let b = friendSet()
 	const A = homeStar
 	const B = (friend.home = b.home)
-	const N = friend.user
+	let N = friend.user
 	const { score, both, genre: mg, art: ma, sound: ms } = compareSets(a, b)
 	let mineL = new Set(A.list)
 	let theirL = new Set(B.list)
@@ -171,7 +172,7 @@ function showComparison(go = true) {
 				]
 			: []
 	const meter = (v) => {
-		const i = element('i')
+		let i = element('i')
 		i.style.width = v + '%'
 		return element(
 			'div',
@@ -256,6 +257,16 @@ function showComparison(go = true) {
 						}),
 					]
 				: []),
+		...([a, b].some((x) => x.part != null)
+			? [
+					element('p', {
+						className: 'sm mut',
+						style: 'margin-top:6px',
+						textContent:
+							'Still reading older plays, so this may shift a little.',
+					}),
+				]
+			: []),
 		element(
 			'section',
 			{},
@@ -379,6 +390,25 @@ function showComparison(go = true) {
 	)
 }
 
+function settlePal() {
+	for (const x of friend.sets) {
+		placeStar(x)
+		const o =
+			listener.sets.find((y) => y.label === x.label) ||
+			listener.sets[listener.i]
+		const artist = o.home || placeStar(o)
+		if (
+			artist &&
+			artist.g === x.home.g &&
+			Math.hypot(artist.ox - x.home.ox, artist.oy - x.home.oy) < 7
+		) {
+			const k = Math.atan2(x.home.oy - artist.oy, x.home.ox - artist.ox) || 0
+			x.home.ox = artist.ox + Math.cos(k) * 7
+			x.home.oy = artist.oy + Math.sin(k) * 7
+		}
+	}
+	friend.home = friendSet().home
+}
 async function loadFriend(u) {
 	u = u.trim()
 	if (lightSpeed.on || !homeStar) {
@@ -390,7 +420,6 @@ async function loadFriend(u) {
 	if (listener.user && normalize(u) === normalize(listener.user)) {
 		return 'That’s you! Try a friend’s username.'
 	}
-	const w = listener
 	stopFlight()
 	closePanel()
 	byId('hud').classList.add('off')
@@ -409,20 +438,8 @@ async function loadFriend(u) {
 		return a.reason?.message || 'Something went wrong. Try again.'
 	}
 	friend = a.value
-	friend.sets.forEach((x) => {
-		placeStar(x)
-		const o = w.sets.find((y) => y.label === x.label) || w.sets[w.i]
-		let artist = o.home || placeStar(o)
-		if (
-			artist &&
-			artist.g === x.home.g &&
-			Math.hypot(artist.ox - x.home.ox, artist.oy - x.home.oy) < 7
-		) {
-			const k = Math.atan2(x.home.oy - artist.oy, x.home.ox - artist.ox) || 0
-			x.home.ox = artist.ox + Math.cos(k) * 7
-			x.home.oy = artist.oy + Math.sin(k) * 7
-		}
-	})
+	settlePal()
+	friend.more?.()
 	friend.home = friendSet().home
 	if (!reducedMotion) {
 		lightSpeed.f = 1
@@ -434,7 +451,6 @@ async function loadFriend(u) {
 	showComparison()
 	return ''
 }
-
 
 function friendForm(msg = '', v = '') {
 	let input = element('input', {

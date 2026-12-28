@@ -29,19 +29,20 @@ function goBack() {
   }
   updateDock();
 }
-
 function updateDock() {
   byId("bk").disabled =
     visited.length < 2 && byId("pane").classList.contains("shut");
   updatePlayer();
 }
 
+
 const notSeenYet = (s) =>
   !travelled.includes(s) && !(homeStar && homeStar.list.includes(s));
 const startStar = () =>
   currentArtist() || (homeStar && homeStar.list[0]) || null;
+
 function moreLike() {
-  let c = startStar();
+  const c = startStar();
   if (!c) {
     return surprise();
   }
@@ -57,9 +58,8 @@ function moreLike() {
   }
 }
 
-
 function different() {
-  let c = startStar();
+  const c = startStar();
   if (!c) {
     return surprise();
   }
@@ -80,7 +80,7 @@ function different() {
     return surprise();
   }
   let i = o[Math.floor(Math.random() * o.length)][1];
-  const b = artistsByGenre[i]
+  let b = artistsByGenre[i]
     .filter(
       (artist) =>
         notSeenYet(artist) && artist.fame >= 40 && artist.sec.includes(c.g),
@@ -125,7 +125,7 @@ function showBrowse() {
       "section",
       {},
       ...arms.map((a, k) => {
-        const l = genres
+        let l = genres
           .map((q, i) => [q, i])
           .filter((x) => x[0].a === k)
           .sort(
@@ -184,7 +184,6 @@ function showBrowse() {
   );
 }
 
-
 let currentPlace = -2;
 let placeTimer = 0;
 
@@ -211,7 +210,6 @@ function updatePlace(dt) {
   byId("where").textContent =
     b < 0 ? "Whole galaxy" : arms[genres[b].a] + " › " + genres[b].n;
 }
-
 
 const hintCount = () => {
   return recall("galaxy-hints", 0);

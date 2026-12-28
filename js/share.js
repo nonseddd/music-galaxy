@@ -1,9 +1,9 @@
 async function drawShareCard() {
-  let h = homeStar;
-  let set = listener.sets[listener.i];
-  const top = genres[h.g];
-  const X = 1080;
-  let Y = 1350;
+  const h = homeStar;
+  const set = listener.sets[listener.i];
+  let top = genres[h.g];
+  let X = 1080;
+  const Y = 1350;
   const BY = 60;
   let BH = 1000;
   const canvas = element('canvas', {
@@ -17,7 +17,7 @@ async function drawShareCard() {
     console.warn('Fonts did not load', error);
   }
   // draw one frame at card size, then restore the view
-  const keep = [
+  let keep = [
     viewWidth,
     viewHeight,
     pixelRatio,
@@ -85,7 +85,7 @@ async function drawShareCard() {
   updateCamera();
   update(0);
   const fade = (y0, y1, a, b) => {
-    let q = k.createLinearGradient(0, y0, 0, y1);
+    const q = k.createLinearGradient(0, y0, 0, y1);
     q.addColorStop(0, `rgba(3,4,10,${a})`);
     q.addColorStop(1, `rgba(3,4,10,${b})`);
     k.fillStyle = q;
@@ -95,10 +95,10 @@ async function drawShareCard() {
   fade(790, 935, 0, 1);
   k.fillStyle = '#03040a';
   k.fillRect(0, 935, X, Y - 935);
-  let x = p[0];
-  let y = p[1] + BY;
-  const name = listener.user || 'My star';
-  let halo = k.createRadialGradient(x, y, 0, x, y, 120);
+  const x = p[0];
+  const y = p[1] + BY;
+  let name = listener.user || 'My star';
+  const halo = k.createRadialGradient(x, y, 0, x, y, 120);
   k.globalCompositeOperation = 'lighter';
   for (const [a, b] of [
     [0, '#ffffff'],
@@ -139,17 +139,17 @@ async function drawShareCard() {
     return k.measureText(t).width;
   };
   const M = 'Michroma';
-  let B = 'Saira';
+  const B = 'Saira';
   k.textBaseline = 'alphabetic';
   k.shadowColor = '#000';
   k.shadowBlur = 12;
-  let lw = Math.min(300, name.length * 20);
+  const lw = Math.min(300, name.length * 20);
   put(name, Math.max(72 + lw / 2, Math.min(X - 72 - lw / 2, x)), y + 78, '400 26px ' + M, '#ffd9a6', 420, 'center');
   put(listener.user ? listener.user + ' lives in' : 'My music lives in', 72, 132, '400 60px ' + M, '#f3efe6', 936);
   put(top.n, 72, 210, '400 60px ' + M, top.hex, 936);
   k.shadowBlur = 0;
   h.share.slice(0, 3).forEach(([g, w], i) => {
-    const yy = 988 + i * 54;
+    let yy = 988 + i * 54;
     const genre = genres[g];
     put(genre.n, 72, yy, '600 32px ' + B, '#f3efe6', 330);
     k.fillStyle = k.shadowColor = genre.hex;
@@ -165,8 +165,6 @@ async function drawShareCard() {
   const lead =
     ({
       Recent: 'Most played lately:',
-      'This year': 'Most played this year:',
-      'Last year': 'Most played last year:',
       'All time': 'Most played ever:',
       'Last 12 months': 'Most played this past year:',
     }[set.label] || 'Favorites:') + ' ';
@@ -179,7 +177,7 @@ async function drawShareCard() {
   k.fillStyle = '#f3efe6';
   const five = h.list.slice(0, 5);
   for (let i = 0; i < five.length; i++) {
-    let t = five[i].name + (i < five.length - 1 ? ', ' : '');
+    const t = five[i].name + (i < five.length - 1 ? ', ' : '');
     let w = k.measureText(t.trimEnd()).width;
     if (cx + w > X - 72) {
       if (row) {
@@ -198,6 +196,7 @@ async function drawShareCard() {
   put(link ? 'Find your star at ' + link : 'Every star is an artist', X - 72, 1290, '400 28px ' + B, '#c9ccd8', 560, 'right');
   return canvas;
 }
+
 async function showShareCard() {
   if (!homeStar) {
     return showMyStar();
@@ -237,12 +236,12 @@ async function showShareCard() {
     );
     return;
   }
-  const file = 'music-galaxy-' + (normalize(listener.user).replace(/[^a-z0-9]+/g, '-') || 'star') + '.png';
+  let file = 'music-galaxy-' + (normalize(listener.user).replace(/[^a-z0-9]+/g, '-') || 'star') + '.png';
   const blob = await new Promise(k => c.toBlob(k, 'image/png'));
   const f = new File([blob], file, {
     type: 'image/png',
   });
-  const b = [];
+  let b = [];
   if (
     navigator.canShare?.({
       files: [f],
@@ -270,7 +269,7 @@ async function showShareCard() {
       className: b.length ? '' : 'go',
       textContent: 'Save picture',
       onclick: () => {
-        const u = URL.createObjectURL(blob);
+        let u = URL.createObjectURL(blob);
         const a = element('a', {
           href: u,
           download: file,
@@ -282,7 +281,7 @@ async function showShareCard() {
       },
     }),
   );
-  const img = element('img', {
+  let img = element('img', {
     alt: `${who} on the music galaxy, in ${genres[homeStar.g].n}`,
     src: c.toDataURL('image/jpeg', 0.92),
   });
@@ -324,6 +323,7 @@ async function showShareCard() {
       : []),
   );
 }
+
 
 function showAbout() {
   selectedArtist = null;

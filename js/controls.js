@@ -23,7 +23,7 @@ async function flyToMyStar() {
         return showControls();
     }
     const x = worldX(homeStar);
-    let y = worldY(homeStar);
+    const y = worldY(homeStar);
     if (
         !(await flyTo(
             {
@@ -60,8 +60,8 @@ async function flyToMyStar() {
     showMyStar();
 }
 
-const touch = matchMedia("(pointer:coarse)").matches;
-const STEPS = [
+let touch = matchMedia("(pointer:coarse)").matches;
+let STEPS = [
     [
         null,
         "Moving around",
@@ -73,6 +73,7 @@ const STEPS = [
     ["me", "Your star", "My star is where your listening puts you. You can share it, or press Compare to see how close you are to a friend."],
 ];
 let step = -1;
+
 const seenTour = () => {
     return recall("galaxy-tour", false);
 };
@@ -83,8 +84,8 @@ function placeTour() {
     }
     const a = STEPS[step][0];
     const b = byId("spot");
-    const c = byId("tc");
-    let w = c.offsetWidth;
+    let c = byId("tc");
+    const w = c.offsetWidth;
     let h = c.offsetHeight;
     let k = {
         left: innerWidth / 2,
@@ -93,14 +94,14 @@ function placeTour() {
         height: 0,
     };
     if (a) {
-        const e = a === "dock" ? byId("dock").lastElementChild : byId(a);
+        let e = a === "dock" ? byId("dock").lastElementChild : byId(a);
         k = e.getBoundingClientRect();
     }
     const p = a ? 6 : 0;
-    let x = k.left - p;
+    const x = k.left - p;
     const y = k.top - p;
     const kw = k.width + p * 2;
-    let kh = k.height + p * 2;
+    const kh = k.height + p * 2;
     b.style.cssText = `left:${x}px;top:${y}px;width:${kw}px;height:${kh}px;${a ? "" : "opacity:.999;box-shadow:0 0 0 200vmax #02030a80;"}`;
     c.style.left = Math.max(16, Math.min(innerWidth - w - 16, x + kw / 2 - w / 2)) + "px";
     c.style.top = (a ? (y > innerHeight / 2 ? y - h - 14 : y + kh + 14) : innerHeight / 2 - h / 2) + "px";
@@ -120,7 +121,6 @@ function showStep(n) {
     byId("tg").focus();
 }
 
-
 function startTour() {
     if (step >= 0 || !started) {
         return;
@@ -128,6 +128,7 @@ function startTour() {
     closePanel();
     showStep(0);
 }
+
 function endTour() {
     step = -1;
     byId("tour").hidden = true;
@@ -169,7 +170,7 @@ async function findListener(u, first) {
     if (!artists.length) {
         return "The stars are still loading.";
     }
-    const old = listener;
+    let old = listener;
     const oldI = listener.i;
     stopFlight();
     closePanel();
@@ -182,10 +183,11 @@ async function findListener(u, first) {
     showStatus("Engaging light speed");
     let bad = "";
     const work = async () => {
-        const m = await lookup(u);
+        let m = await lookup(u);
         listener = m;
         applySkips();
         selectSet(0);
+        listener.more?.();
     };
     const [a] = await Promise.allSettled([work(), wait(reducedMotion ? 0 : 3000)]);
     if (a.status === "rejected") {
@@ -237,6 +239,7 @@ async function findListener(u, first) {
     }
     return "";
 }
+
 const lastUser = () => {
     return recall("galaxy-user", "");
 };
@@ -270,13 +273,13 @@ function usernameForm(msg = "") {
     form.onsubmit = async (event) => {
         event.preventDefault();
         const v = input.value;
-        let b = await findListener(v);
+        const b = await findListener(v);
         if (b) {
             if (n.isConnected && !byId("pane").classList.contains("shut")) {
                 n.textContent = b;
             } else {
                 showMyStar(b);
-                const w = byId("who");
+                let w = byId("who");
                 if (w) {
                     w.value = v;
                 }
@@ -285,6 +288,7 @@ function usernameForm(msg = "") {
     };
     return [form, n];
 }
+
 async function startAtArtist(artist) {
     if (lightSpeed.on) {
         return;
@@ -316,6 +320,7 @@ async function startAtArtist(artist) {
         3,
     );
 }
+
 
 const firstHits = () => {
     const q = normalize(byId("first").value);
@@ -363,10 +368,11 @@ byId("s").onsubmit = (event) => {
         showStatus("That artist isn’t in the galaxy yet. Try another.");
     }
 };
+
 byId("f").onsubmit = async (event) => {
     event.preventDefault();
     showStatus("");
-    let b = await findListener(byId("user").value, true);
+    const b = await findListener(byId("user").value, true);
     if (b) {
         byId("note").textContent = b;
     }
@@ -384,7 +390,6 @@ function useSavedPicks() {
     };
     selectSet(0);
 }
-
 byId("look").onclick = async () => {
     if (!artists.length) {
         return;
@@ -397,6 +402,7 @@ byId("look").onclick = async () => {
     ]);
     showControls();
 };
+
 
 byId("me").onclick = () => {
     if (homeStar) {
@@ -411,11 +417,11 @@ byId("me").onclick = () => {
     currentTrip = null;
     showMyStar();
 };
-
 byId("all").onclick = () => {
     closePanel();
     flyTo(homeView(), 2.4);
 };
+
 byId("br").onclick = showBrowse;
 byId("vs").onclick = showCompare;
 byId("where").onclick = () => (currentPlace < 0 ? showBrowse() : showGenre(currentPlace));
@@ -430,7 +436,9 @@ byId("sd").onclick = () => {
     countHint();
     different();
 };
+
 byId("x").onclick = closePanel;
+
 byId("open").onclick = () => {
     if (byId("body").childElementCount) {
         byId("pane").classList.remove("shut");
@@ -458,16 +466,13 @@ function zoomBy(k, px = viewWidth / 2, py = viewHeight / 2) {
     }
     keepInBounds();
 }
-
-
 const keepInBounds = () => {
-    const r = Math.hypot(camera.x, camera.y);
+    let r = Math.hypot(camera.x, camera.y);
     if (r > galaxyRadius * 1.05) {
         camera.x *= (galaxyRadius * 1.05) / r;
         camera.y *= (galaxyRadius * 1.05) / r;
     }
 };
-
 
 byId("zi").onclick = () =>
     flyTo(
@@ -483,16 +488,18 @@ byId("zo").onclick = () =>
         },
         0.5,
     );
+
 const overlay = byId("ui");
 const pointers = new Map();
 let dragDistance = 0;
 let pinchDistance = 0;
+
 const starNear = (x, y, R) => {
     let b = null;
     let m = R * R;
     for (const [i] of visibleGenres) {
         for (const artist of artistsByGenre[i]) {
-            let p = projectStar(artist);
+            const p = projectStar(artist);
             if (!p) {
                 continue;
             }
@@ -506,12 +513,13 @@ const starNear = (x, y, R) => {
     return b;
 };
 
+
 const labelAt = (x, y) => {
     for (const [k, v] of shownLabels) {
         if (k[0] !== "g" && k[0] !== "s" && k[0] !== "m") {
             continue;
         }
-        let w = v[0].length * v[3] * 0.33 + 6;
+        const w = v[0].length * v[3] * 0.33 + 6;
         if (Math.abs(x - v[1]) < w && Math.abs(y - v[2]) < v[3]) {
             return k;
         }
@@ -539,21 +547,20 @@ overlay.onpointerdown = (event) => {
         stopFlight();
     }
 };
-
 let pointerAt = null;
 
 overlay.onpointermove = (event) => {
     if (!started) {
         return;
     }
-    const p = pointers.get(event.pointerId);
+    let p = pointers.get(event.pointerId);
     if (!p) {
         if (event.pointerType === "mouse") {
             pointerAt = [event.clientX, event.clientY];
         }
         return;
     }
-    let n = [event.clientX, event.clientY];
+    const n = [event.clientX, event.clientY];
     dragDistance += Math.hypot(n[0] - p[0], n[1] - p[1]);
     pointers.set(event.pointerId, n);
     if (dragDistance < 5) {
@@ -573,7 +580,7 @@ overlay.onpointermove = (event) => {
         const a = unproject(...p);
         const b = unproject(...n);
         if (a && b) {
-            let dx = a[0] - b[0];
+            const dx = a[0] - b[0];
             const dy = a[1] - b[1];
             const c = Math.min(1, (cameraDistance * 0.3) / (Math.hypot(dx, dy) || 1));
             camera.x += dx * c;
@@ -582,16 +589,15 @@ overlay.onpointermove = (event) => {
         }
     }
 };
-
 overlay.onpointerup = (event) => {
     pointers.delete(event.pointerId);
     isDragging = pointers.size > 0;
     if (!started || dragDistance >= 6) {
         return;
     }
-    let x = event.clientX;
+    const x = event.clientX;
     const y = event.clientY;
-    const k = labelAt(x, y);
+    let k = labelAt(x, y);
     if (k && k[0] === "g") {
         return showGenre(genres.findIndex((q) => "g" + q.n === k));
     }
@@ -611,14 +617,14 @@ overlay.onpointerup = (event) => {
             return showArtist(artist);
         }
     }
-    let w = unproject(x, y);
+    const w = unproject(x, y);
     if (!w) {
         return;
     }
     let b = -1;
     let m = 1e9;
     genres.forEach((q, i) => {
-        let d = Math.hypot(q.x - w[0], q.y - w[1]) / q.r;
+        const d = Math.hypot(q.x - w[0], q.y - w[1]) / q.r;
         if (d < m) {
             m = d;
             b = i;
@@ -628,16 +634,15 @@ overlay.onpointerup = (event) => {
         showGenre(b);
     }
 };
-
 overlay.onpointercancel = (event) => {
     pointers.delete(event.pointerId);
     isDragging = pointers.size > 0;
 };
-
 overlay.onpointerleave = () => {
     pointerAt = null;
     hoveredArtist = null;
 };
+
 
 overlay.addEventListener(
     "wheel",
@@ -651,12 +656,13 @@ overlay.addEventListener(
         passive: false,
     },
 );
+
 overlay.onkeydown = (event) => {
     if (lightSpeed.on) {
         return;
     }
     const s = cameraDistance * 0.12;
-    const k = {
+    let k = {
         ArrowLeft: [-s, 0],
         ArrowRight: [s, 0],
         ArrowUp: [0, s],
@@ -688,11 +694,11 @@ addEventListener("keydown", (event) => {
 });
 
 const searchAll = () => {
-    const q = normalize(byId("q").value);
+    let q = normalize(byId("q").value);
     if (!q) {
         return [];
     }
-    let gs = genres
+    const gs = genres
         .map((x, i) => [x.n, arms[x.a] + " genre", () => showGenre(i), normalize(x.n)])
         .filter((x) => x[3].includes(q))
         .slice(0, 3);
@@ -714,7 +720,6 @@ const searchAll = () => {
             .map((artist) => [artist.name, genres[artist.g].n, () => showArtist(artist)]),
     ];
 };
-
 
 const openResult = (r) => {
     byId("q").value = "";
@@ -748,7 +753,6 @@ byId("q").oninput = () => {
             : []),
     );
 };
-
 byId("q").onkeydown = (event) => {
     if (event.key === "Enter") {
         const r = searchAll();

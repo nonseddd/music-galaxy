@@ -22,7 +22,6 @@ const lastfm = async (m, p) => {
   return j
 }
 
-
 let genreByTag = null
 
 function guessGenre(tags) {
@@ -96,7 +95,6 @@ function guessGenre(tags) {
   return b ? b[0] : -1
 }
 
-
 function addStar(name, gi, tags, fame = 45) {
   if (!artists.spare) {
     artists.spare = 0
@@ -142,20 +140,26 @@ const refreshStars = () => {
   indexTags()
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+
 const showStatus = (t) => {
   byId(lightSpeed.on ? "cap" : "note").textContent = t
 }
 
-// 1 request per second, and it sometimes sends a browser check instead of JSON
+// 30 requests per 10 seconds, and it sometimes sends a browser check instead of JSON
 const listenBrainzUrl = "https://api.listenbrainz.org/1/"
-let lastCall = 0
+let nextCall = 0
 
 async function listenBrainz(path) {
   for (let i = 0; i < 4; i++) {
-    await wait(Math.max(0, lastCall + 1050 - Date.now()))
-    lastCall = Date.now()
+    const at = Math.max(Date.now(), nextCall)
+    nextCall = at + 340
+    await wait(at - Date.now())
     try {
-      const r = await fetch(listenBrainzUrl + path)
+      let r = await fetch(listenBrainzUrl + path)
+      let left = r.headers.get("x-ratelimit-remaining")
+      if (r.status === 429 || (left !== null && left < 4)) {
+        nextCall = Math.max(nextCall, Date.now() + 1000 * (r.headers.get("x-ratelimit-reset-in") || 2))
+      }
       if (r.status === 204 || r.status === 404) {
         return null
       }
@@ -172,7 +176,7 @@ async function listenBrainz(path) {
 }
 
 const countPlays = (l) => {
-  let m = new Map()
+  const m = new Map()
   for (const [n, id, c] of l) {
     const k = lettersOnly(n) || normalize(n)
     const o =
@@ -196,9 +200,149 @@ const readListen = (l) => {
   return [m ? m.artist_credit_name : t.additional_info?.artist_names?.[0] || t.artist_name.split(/ feat\.? | ft\.? /i)[0], m?.artist_mbid, 1, l.listened_at]
 }
 
+
+let RECENT = 10000
+let PAGE = 1000
+const num = (n) => n.toLocaleString()
+
+// pages come back out of order, edge = how far back there are no gaps
+const newReader = (user) => ({
+  user,
+  edge: Infinity,
+  step: 0,
+  oldest: 0,
+  newest: 0,
+  n: 0,
+  plays: [],
+  names: new Map(),
+  pages: [],
+  busy: new Set(),
+  done: false,
+})
+
+// a page can cut a second in half, next page picks up the rest
+function pageOf(hi, plays) {
+  if (plays.length < PAGE) {
+    return {
+      hi,
+      lo: -1,
+      plays,
+      full: false,
+    }
+  }
+  const last = plays[plays.length - 1][3]
+  return plays[0][3] === last
+    ? {
+        hi,
+        lo: last,
+        plays,
+        full: true,
+      }
+    : {
+        hi,
+        lo: last + 1,
+        plays: plays.filter((x) => x[3] > last),
+        full: true,
+      }
+}
+
+function joinPages(r) {
+  for (;;) {
+    const k = r.pages.findIndex((p) => p.hi >= r.edge && p.lo < r.edge)
+    if (k < 0) {
+      break
+    }
+    const [p] = r.pages.splice(k, 1)
+    const l = p.plays.filter((x) => x[3] < r.edge)
+    for (const x of l) {
+      let o = r.names.get(x[0]) || r.names.set(x[0], [x[0], x[1], 0]).get(x[0])
+      o[2]++
+      o[1] = o[1] || x[1]
+      if (r.plays.length < RECENT) {
+        r.plays.push(x)
+      }
+    }
+    r.n += l.length
+    if (p.full) {
+      r.step = Math.max(60, (p.plays[0][3] - p.lo) * 0.97)
+    } else {
+      r.done = true
+    }
+    r.edge = p.lo
+    if (r.edge <= r.oldest) {
+      r.done = true
+    }
+  }
+  r.pages = r.pages.filter((p) => p.lo < r.edge)
+}
+
+function nextPage(r) {
+  if (r.edge === Infinity) {
+    return r.busy.size ? null : Infinity
+  }
+  let busy = [...r.busy]
+  if (!busy.some((h) => h >= r.edge && h - r.edge < r.step / 2) && !r.pages.some((p) => p.hi >= r.edge)) {
+    return r.edge
+  }
+  const low = Math.ceil(Math.min(r.edge, ...busy.map((h) => h - r.step), ...r.pages.map((p) => p.lo)))
+  return low > r.oldest && r.pages.length < 12 ? low : null
+}
+
+async function read(r, enough, tell) {
+  let bad = null
+  const work = async () => {
+    while (!r.done && !bad && !enough()) {
+      const hi = nextPage(r)
+      if (hi === null) {
+        await wait(60)
+        continue
+      }
+      r.busy.add(hi)
+      try {
+        let p = (await listenBrainz(`user/${encodeURIComponent(r.user)}/listens?count=${PAGE}${hi === Infinity ? "" : "&max_ts=" + hi}`))?.payload
+        const plays = (p?.listens || []).map(readListen)
+        if (p) {
+          r.oldest = p.oldest_listen_ts || 0
+          r.newest = p.latest_listen_ts || r.newest
+        }
+        r.pages.push(pageOf(hi, plays))
+      } catch (error) {
+        bad = error
+      }
+      r.busy.delete(hi)
+      joinPages(r)
+      tell?.()
+    }
+  }
+  await Promise.all([work(), work(), work()])
+  if (bad) {
+    throw bad
+  }
+}
+
+// stats can be up to two weeks behind after an import
+async function chart(user, total) {
+  const u = "stats/user/" + encodeURIComponent(user)
+  const j = await listenBrainz(u + "/artists?range=all_time&count=100")
+  if (!j) {
+    return null
+  }
+  const a = await listenBrainz(u + "/listening-activity?range=all_time")
+  const seen = (a?.payload.listening_activity || []).reduce((t, x) => t + x.listen_count, 0)
+  return seen >= total * 0.9 ? countPlays(j.payload.artists.map((x) => [x.artist_name, x.artist_mbid, x.listen_count])) : null
+}
+function remembered(r, total) {
+  let h = recall("galaxy-history", null)
+  if (!h || h.user !== normalize(r.user)) {
+    return null
+  }
+  const fresh = r.plays.filter((x) => x[3] > h.newest)
+  return Math.abs(h.total + fresh.length - total) <= 20 ? countPlays([...h.list, ...fresh]) : null
+}
+
 async function fromListenBrainz(user) {
   showStatus("Finding you on ListenBrainz…")
-  const c = await listenBrainz("user/" + encodeURIComponent(user) + "/listen-count")
+  let c = await listenBrainz("user/" + encodeURIComponent(user) + "/listen-count")
   if (!c) {
     return null
   }
@@ -206,69 +350,55 @@ async function fromListenBrainz(user) {
   if (!total) {
     throw Error("That ListenBrainz account has no listens yet. Import your Last.fm history there first.")
   }
-  let st = {}
-  for (const k of ["this_year", "all_time", "year"]) {
-    if (k === "year" && st.this_year.reduce((a, x) => a + x[2], 0) >= 300) {
-      continue
-    }
-    let j = await listenBrainz(`stats/user/${encodeURIComponent(user)}/artists?range=${k}&count=100`)
-    st[k] = (j?.payload.artists || []).map((a) => [a.artist_name, a.artist_mbid, a.listen_count])
-  }
-  // stats can be up to two weeks behind after an import
-  let now = st.year?.length ? ["Last year", st.year] : ["This year", st.this_year]
-  if (now[1].length && st.all_time.reduce((a, x) => a + x[2], 0) > total * 0.3) {
-    return {
-      user,
-      parts: [
-        [now[0], countPlays(now[1])],
-        ["All time", countPlays(st.all_time)],
-      ],
-    }
-  }
-  let all = []
-  let ts = 0
-  let old = 0
-  let neu = 0
-  const page = async (q) => {
-    const j = await listenBrainz(`user/${encodeURIComponent(user)}/listens?count=1000${q}`)
-    let p = j?.payload
-    if (p) {
-      old = p.oldest_listen_ts
-      neu = neu || p.latest_listen_ts
-    }
-    return (p?.listens || []).map(readListen)
-  }
-  for (let i = 0; i < 3; i++) {
-    showStatus(`Reading your listens, ${i + 1} of 7…`)
-    const l = await page(ts ? "&max_ts=" + ts : "")
-    all.push(...l)
-    if (l.length < 1000) {
-      break
-    }
-    ts = l[l.length - 1][3]
-  }
-  let recent = all.filter((x) => x[3] > neu - 31536e3)
-  if (recent.length < 30) {
-    recent = all.slice(0, 1000)
-  }
-  let span = [...all]
-  if (all.length >= 3000) {
-    for (let i = 1; i <= 4; i++) {
-      showStatus(`Reading your listens, ${i + 3} of 7…`)
-      span.push(...(await page("&max_ts=" + Math.round(old + ((ts - old) * i) / 4))))
+  const r = newReader(user)
+  let goal = Math.min(total, RECENT)
+  const [top] = await Promise.all([
+    total > RECENT
+      ? chart(user, total).catch((e) => {
+          console.warn("No charts", e)
+          return null
+        })
+      : null,
+    read(
+      r,
+      () => r.n >= RECENT,
+      () => showStatus(`Reading the last ${num(goal)} plays, ${num(Math.min(goal, r.n))} so far…`),
+    ),
+  ])
+  let recent = r.plays
+  if (r.done && r.n <= RECENT) {
+    recent = r.plays.filter((x) => x[3] > r.newest - 31536e3)
+    if (recent.length < 30) {
+      recent = r.plays.slice(0, 1000)
     }
   }
+  let old = top || remembered(r, total)
+  const whole = old || r.done
   return {
     user,
     parts: [
-      ["Recent", countPlays(recent)],
-      ["All time", countPlays(span)],
+      {
+        label: "Recent",
+        l: countPlays(recent),
+        note: `Based on the last ${num(recent.length)} plays.`,
+      },
+      {
+        label: "All time",
+        l: old || countPlays(r.names.values()),
+        note: whole ? `Based on all ${num(total)} plays.` : "",
+      },
     ],
-    partial: true,
+    rest: whole
+      ? null
+      : {
+          r,
+          total,
+        },
   }
 }
+
 async function fromLastfm(user) {
-  let P = [
+  const P = [
     ["12month", "Last 12 months"],
     ["overall", "All time"],
   ]
@@ -285,9 +415,57 @@ async function fromLastfm(user) {
   }
   return {
     user: raw[0].topartists["@attr"]?.user || user,
-    parts: raw.map((r, i) => [P[i][1], countPlays((r.topartists.artist || []).map((a) => [a.name, a.mbid, +a.playcount]))]),
+    parts: raw.map((r, i) => ({
+      label: P[i][1],
+      l: countPlays((r.topartists.artist || []).map((a) => [a.name, a.mbid, +a.playcount])),
+      note: "",
+    })),
   }
 }
+
+const unknown = (parts) =>
+  [
+    ...new Map(
+      parts
+        .flatMap((p) => p.l.slice(0, 80))
+        .filter((a) => !findArtist(a.n) && !aiActs.has(lettersOnly(a.n)))
+        .map((a) => [lettersOnly(a.n), a]),
+    ).values(),
+  ].sort((a, b) => b.c - a.c)
+
+async function place(miss) {
+  const ids = miss.filter((a) => a.id).slice(0, 40)
+  if (!ids.length) {
+    return
+  }
+  try {
+    const j = await listenBrainz("metadata/artist/?artist_mbids=" + ids.map((a) => a.id).join(",") + "&inc=tag")
+    for (const m of j || []) {
+      const a = ids.find((x) => x.id === m.artist_mbid)
+      let t = (m.tag?.artist || [])
+        .filter((t) => t.count > 0)
+        .sort((x, y) => y.count - x.count)
+        .slice(0, 8)
+        .map((t) => [t.tag, t.count])
+      const g = t.length && !t.some((x) => aiTagPattern.test(x[0])) ? guessGenre(t) : -1
+      if (a && g >= 0 && !findArtist(a.n)) {
+        addStar(a.n, g, t)
+      }
+    }
+  } catch (error) {
+    console.warn("Could not place some artists", error)
+  }
+  refreshStars()
+}
+
+const setFrom = (p) => ({
+  label: p.label,
+  note: p.note,
+  list: p.l
+    .map((a) => [findArtist(a.n), Math.sqrt(a.c), a.c])
+    .filter((x) => x[0])
+    .slice(0, 60),
+})
 
 async function lookup(user) {
   let d = await fromListenBrainz(user)
@@ -297,63 +475,146 @@ async function lookup(user) {
   if (!d) {
     throw Error("No ListenBrainz account with that name.")
   }
-  const top = d.parts.map((p) => p[1].slice(0, 80))
-  let miss = [
-    ...new Map(
-      top
-        .flat()
-        .filter((a) => !findArtist(a.n) && !aiActs.has(lettersOnly(a.n)))
-        .map((a) => [lettersOnly(a.n), a]),
-    ).values(),
-  ].sort((a, b) => b.c - a.c)
+  const miss = unknown(d.parts)
   if (miss.length) {
     showStatus("Placing lesser-known artists…")
-    const ids = miss.filter((a) => a.id).slice(0, 40)
-    if (ids.length) {
-      try {
-        const j = await listenBrainz("metadata/artist/?artist_mbids=" + ids.map((a) => a.id).join(",") + "&inc=tag")
-        for (const m of j || []) {
-          const a = ids.find((x) => x.id === m.artist_mbid)
-          const t = (m.tag?.artist || [])
-            .filter((t) => t.count > 0)
-            .sort((x, y) => y.count - x.count)
-            .slice(0, 8)
-            .map((t) => [t.tag, t.count])
-          const g = t.length && !t.some((x) => aiTagPattern.test(x[0])) ? guessGenre(t) : -1
-          if (a && g >= 0 && !findArtist(a.n)) {
-            addStar(a.n, g, t)
-          }
-        }
-      } catch (error) {
-        console.warn("Could not place some artists", error)
-      }
-    }
-    refreshStars()
+    await place(miss)
   }
-  const sets = d.parts
-    .map(([label, l]) => {
-      const x = l.map((a) => [findArtist(a.n), Math.sqrt(a.c), a.c])
-      const t = l.reduce((s, a) => s + a.c, 0)
-      return {
-        label,
-        list: x.filter((y) => y[0]).slice(0, 60),
-        hit: Math.round((100 * x.filter((y) => y[0]).reduce((s, y) => s + y[2], 0)) / t),
-        n: t,
-      }
-    })
-    .filter((x) => x.list.length)
+  const sets = d.parts.map(setFrom).filter((x) => x.list.length)
   if (!sets.length) {
     throw Error("None of those artists are on this map yet.")
   }
-  return {
+  const who = {
     user: d.user,
     sets,
     i: 0,
-    partial: d.partial,
   }
+  if (d.rest) {
+    who.more = () => readRest(who, d.rest)
+  }
+  return who
 }
+
+
+async function readRest(who, { r, total }) {
+  const live = () => listener === who || friend === who
+  const mineNow = () => listener === who && listener.sets[listener.i]?.label === "All time"
+  const tell = () => {
+    const s = who.sets.find((x) => x.label === "All time")
+    if (!s) {
+      return
+    }
+    s.part = Math.min(99, Math.floor((100 * r.n) / total))
+    s.note = `Still reading older plays, ${num(r.n)} of ${num(total)} so far.`
+    if (listener === who) {
+      if (byId("part")) {
+        byId("part").textContent = ` ${s.part}%`
+      }
+      if (byId("sn") && mineNow()) {
+        byId("sn").textContent = s.note
+      }
+    }
+  }
+  const swap = (l, note) => {
+    const i = who.sets.findIndex((x) => x.label === "All time")
+    if (i < 0) {
+      return
+    }
+    let was = who.sets[i]
+    const s = setFrom({
+      label: "All time",
+      l,
+      note,
+    })
+    if (!s.list.length) {
+      return
+    }
+    s.part = was.part
+    if (listener === who) {
+      const gone = new Set(removedArtists())
+      s.list = s.list.filter((x) => !gone.has(x[0].name))
+      s.list.push(...was.list.filter((x) => x[3] && !s.list.some((y) => y[0] === x[0])))
+    }
+    who.sets[i] = s
+    placeStar(s)
+    if (listener === who && listener.i === i) {
+      homeStar = s.home
+    }
+    if (friend) {
+      settlePal()
+    }
+    updateCompareButton()
+  }
+  let shown = r.n
+  tell()
+  try {
+    await read(
+      r,
+      () => !live(),
+      () => {
+        tell()
+        if (r.n > shown * 1.5) {
+          shown = r.n
+          swap(countPlays(r.names.values()), "")
+          tell()
+        }
+      },
+    )
+  } catch (error) {
+    console.warn(error)
+    if (live()) {
+      swap(countPlays(r.names.values()), `Based on ${num(r.n)} of ${num(total)} plays. ListenBrainz stopped answering.`)
+      who.sets.forEach((s) => delete s.part)
+      redraw(who)
+    }
+    return
+  }
+  if (!live()) {
+    return
+  }
+  const l = countPlays(r.names.values())
+  let miss = unknown([
+    {
+      l,
+    },
+  ])
+  if (miss.length) {
+    await place(miss)
+  }
+  if (!live()) {
+    return
+  }
+  swap(l, `Based on all ${num(r.n)} plays.`)
+  who.sets.forEach((s) => delete s.part)
+  if (listener === who) {
+    store("galaxy-history", {
+      user: normalize(who.user),
+      total,
+      newest: r.newest,
+      list: l.slice(0, 400).map((a) => [a.n, a.id, a.c]),
+    })
+  }
+  redraw(who)
+}
+function redraw(who) {
+  const p = byId("pane")
+  if (p.classList.contains("shut") || (p.contains(document.activeElement) && /INPUT/.test(document.activeElement.tagName))) {
+    return
+  }
+  const y = p.scrollTop
+  const k = visited[visited.length - 1]?.key
+  if (k === "me" && listener === who) {
+    showMyStar()
+  } else if (k === "vs") {
+    showComparison(false)
+  } else {
+    return
+  }
+  p.scrollTop = y
+}
+
 const musicWords = /\b(music|genre|rap|hip[- ]hop|rock|metal|jazz|punk|song|singer|band|dance|techno|house|folk|blues|electronic|dj)\b/i
-let wikiMemo = new Map()
+const wikiMemo = new Map()
 
 async function fetchWiki(titles) {
   for (const t of titles) {
@@ -379,8 +640,9 @@ async function fetchWiki(titles) {
   return null
 }
 
+
 function wikiSection(titles) {
-  const section = element("section", {
+  let section = element("section", {
     hidden: true,
   })
   fetchWiki(titles).then((j) => {

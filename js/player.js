@@ -1,5 +1,5 @@
 // Apple wants a link to the song next to every preview
-const player = {
+let player = {
     a: new Audio(),
     s: null,
     t: null,
@@ -8,10 +8,11 @@ const player = {
     note: '',
 };
 let songCache = new Map();
+
 const loadJsonp = u =>
     new Promise((ok, no) => {
         let n = 'it' + Math.random().toString(36).slice(2);
-        let c = element('script', {
+        const c = element('script', {
             src: u + '&callback=' + n,
         });
         const end = () => {
@@ -62,11 +63,11 @@ async function findSongs(s) {
     return w;
 }
 
+
 function pauseSong() {
     player.want = false;
     player.a.pause();
 }
-
 async function playSong(artist, step = 0) {
     player.want = true;
     player.s = artist;
@@ -122,9 +123,9 @@ for (const e of ['play', 'pause', 'ended']) {
 const savedVolume = () => {
     return recall('galaxy-volume', 85);
 };
-
 let volume = savedVolume();
 let loudest = volume || 85;
+
 function setVolume(v) {
     volume = v;
     if (v) {
@@ -148,11 +149,13 @@ byId('vm').onclick = () => {
     setVolume(volume ? 0 : loudest);
     saveVolume();
 };
+
 setVolume(volume);
 
 if (Math.abs(player.a.volume - (volume / 100) ** 2) > 0.01) {
     byId('vol').hidden = true;
 }
+
 const togglePlay = artist => {
     if (!artist) {
         return;
@@ -170,7 +173,7 @@ const togglePlay = artist => {
 function updatePlayer() {
     const c = currentArtist();
     const b = byId('pl');
-    const mineNow = c && player.s === c;
+    let mineNow = c && player.s === c;
     if (b) {
         b.disabled = !c;
         b.textContent = mineNow && player.on ? 'Pause' : 'Play a song';
@@ -179,7 +182,7 @@ function updatePlayer() {
     if (!x) {
         return;
     }
-    const artist = x.star;
+    let artist = x.star;
     let isPlaying = player.s === artist;
     x.replaceChildren(
         element(
@@ -272,6 +275,7 @@ function updatePlayer() {
     );
 }
 
+
 const listenBox = s => {
     const section = element('section', {
         id: 'lb',
@@ -279,4 +283,3 @@ const listenBox = s => {
     section.star = s;
     return section;
 };
-

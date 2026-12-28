@@ -5,16 +5,16 @@ const soundBars = (f, o) =>
     ...soundAxes.map((a, k) => {
       const i = element('i');
       i.style.left = (f[k] + 10) * 5 + '%';
-      const j = o ? [element('i')] : [];
+      let j = o ? [element('i')] : [];
       if (o) {
         j[0].style.left = (o[k] + 10) * 5 + '%';
         j[0].style.background = friendColor;
       }
-      const hi = o ? f[k] + o[k] >= 0 : f[k] >= 0;
+      let hi = o ? f[k] + o[k] >= 0 : f[k] >= 0;
       const L = element(hi ? 'span' : 'b', {
         textContent: a[0],
       });
-      const R = element(hi ? 'b' : 'span', {
+      let R = element(hi ? 'b' : 'span', {
         textContent: a[1],
       });
       return element(
@@ -53,7 +53,6 @@ const artistChips = l =>
       }),
     ),
   );
-
 function showPanel(...k) {
   updateCompareButton();
   byId('body').replaceChildren(...k);
@@ -62,6 +61,7 @@ function showPanel(...k) {
   document.body.classList.add('up');
   shiftView();
 }
+
 function closePanel() {
   byId('pane').classList.add('shut');
   document.body.classList.remove('up');
@@ -72,11 +72,11 @@ function closePanel() {
 }
 
 function shiftView() {
-  const o = !byId('pane').classList.contains('shut');
+  let o = !byId('pane').classList.contains('shut');
   shiftGoal = [o && isWideScreen() ? -360 / innerWidth : 0, o && !isWideScreen() ? 0.44 : 0];
 }
-
 let shiftGoal = [0, 0];
+
 function showArtist(artist, t = true) {
   selectedArtist = artist;
   lastStar = artist;
@@ -176,7 +176,6 @@ function showArtist(artist, t = true) {
   }
 }
 
-
 const expandableChips = (l, n = 8, step = 40) => {
   let c = artistChips(l.slice(0, n));
   const b = element('div', {}, c);
@@ -196,7 +195,6 @@ const expandableChips = (l, n = 8, step = 40) => {
   }
   return b;
 };
-
 const breadcrumb = (...k) =>
   element(
     'p',
@@ -211,8 +209,8 @@ function showGenre(i, t = true) {
   selectedArtist = null;
   currentTrip = null;
   remember('g' + i, () => showGenre(i));
-  const genre = genres[i];
-  const members = artistsByGenre[i];
+  let genre = genres[i];
+  let members = artistsByGenre[i];
   if (t) {
     flyTo(
       {
@@ -223,7 +221,7 @@ function showGenre(i, t = true) {
       2.4,
     );
   }
-  const nb = genres
+  let nb = genres
     .map((_, c) => [c === i ? 0 : genreLink(c, i) / Math.sqrt(genreSizes[c]), c])
     .filter(x => x[0] > 0.05)
     .sort((a, b) => b[0] - a[0])
@@ -351,6 +349,7 @@ function showGenre(i, t = true) {
   );
 }
 
+
 function showScene(i, k, t = true) {
   selectedArtist = null;
   currentTrip = null;
@@ -429,7 +428,7 @@ function showMyStar(msg = '') {
     }
     showMyStar();
   });
-  let t = listener.sets[listener.i];
+  const t = listener.sets[listener.i];
   if (!homeStar) {
     showPanel(
       element('h2', {
@@ -454,8 +453,8 @@ function showMyStar(msg = '') {
     );
     return;
   }
-  let genre = genres[homeStar.g];
-  const J = suggestTrips(t);
+  const genre = genres[homeStar.g];
+  let J = suggestTrips(t);
   showPanel(
     element('h2', {
       textContent: listener.user ? listener.user + '’s star' : 'Your star',
@@ -472,7 +471,7 @@ function showMyStar(msg = '') {
               className: 'seg',
             },
             ...listener.sets.map((s, i) => {
-              const button = element('button', {
+              let button = element('button', {
                 textContent: s.label,
                 onclick: () => {
                   selectSet(i);
@@ -487,10 +486,29 @@ function showMyStar(msg = '') {
                   showMyStar();
                 },
               });
+              if (s.part != null) {
+                button.append(
+                  element('span', {
+                    id: 'part',
+                    className: 'mut',
+                    textContent: ` ${s.part}%`,
+                  }),
+                );
+              }
               button.setAttribute('aria-pressed', i === listener.i);
               return button;
             }),
           ),
+        ]
+      : []),
+    ...(t.note
+      ? [
+          element('p', {
+            id: 'sn',
+            className: 'sm mut',
+            style: 'margin-top:8px',
+            textContent: t.note,
+          }),
         ]
       : []),
     element('button', {
@@ -511,7 +529,7 @@ function showMyStar(msg = '') {
           {
             className: 'trip',
             onclick: () => {
-              let from = homeStar;
+              const from = homeStar;
               showArtist(j.a);
               currentTrip = {
                 from,
@@ -585,12 +603,6 @@ function showMyStar(msg = '') {
       }),
       artistChips(homeStar.list.slice(0, 24)),
     ),
-    element('p', {
-      className: 'sm mut',
-      style: 'margin-top:18px',
-      textContent:
-        '' + (t.note ? t.note + ' ' : t.hit ? `Matched ${t.hit}% of ${t.n.toLocaleString()} listens. ` : '') + 'Your star shows what you listen to now. It isn’t a limit.',
-    }),
     element(
       'section',
       {},
