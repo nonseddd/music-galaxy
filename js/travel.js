@@ -7,10 +7,7 @@ function remember(key, go) {
   if (visited.length && visited[visited.length - 1].key === key) {
     visited.pop();
   }
-  visited.push({
-    key,
-    go,
-  });
+  visited.push({ key, go });
   if (visited.length > 80) {
     visited.shift();
   }
@@ -30,26 +27,19 @@ function goBack() {
   updateDock();
 }
 function updateDock() {
-  byId("bk").disabled =
-    visited.length < 2 && byId("pane").classList.contains("shut");
+  byId('bk').disabled = visited.length < 2 && byId('pane').classList.contains('shut');
   updatePlayer();
 }
 
-const notSeenYet = (s) =>
-  !travelled.includes(s) && !(homeStar && homeStar.list.includes(s));
-const startStar = () =>
-  currentArtist() || (homeStar && homeStar.list[0]) || null;
+const notSeenYet = s => !travelled.includes(s) && !(homeStar && homeStar.list.includes(s));
+const startStar = () => currentArtist() || (homeStar && homeStar.list[0]) || null;
 
 function moreLike() {
   let c = startStar();
   if (!c) {
     return surprise();
   }
-  const l = similarArtists(
-    [[c, 1]],
-    60,
-    (artist) => notSeenYet(artist) && artist.fame >= 26,
-  );
+  const l = similarArtists([[c, 1]], 60, artist => notSeenYet(artist) && artist.fame >= 26);
   if (l[0]) {
     showArtist(l[0]);
   } else {
@@ -61,29 +51,21 @@ function different() {
   if (!c) {
     return surprise();
   }
-  const was = new Set(travelled.slice(-8).map((s) => s.g));
+  const was = new Set(travelled.slice(-8).map(s => s.g));
   was.add(c.g);
   const o = genres
     .map((q, i) => [
-      was.has(i)
-        ? 0
-        : (genreLink(i, c.g) / Math.sqrt(genreSizes[i] * genreSizes[c.g])) *
-          (q.a === genres[c.g].a ? 0.6 : 1),
+      was.has(i) ? 0 : (genreLink(i, c.g) / Math.sqrt(genreSizes[i] * genreSizes[c.g])) * (q.a === genres[c.g].a ? 0.6 : 1),
       i,
     ])
-    .filter((x) => x[0] > 0)
+    .filter(x => x[0] > 0)
     .sort((a, b) => b[0] - a[0])
     .slice(0, 7);
   if (!o.length) {
     return surprise();
   }
   const i = o[Math.floor(Math.random() * o.length)][1];
-  const b = artistsByGenre[i]
-    .filter(
-      (artist) =>
-        notSeenYet(artist) && artist.fame >= 40 && artist.sec.includes(c.g),
-    )
-    .slice(0, 6);
+  const b = artistsByGenre[i].filter(artist => notSeenYet(artist) && artist.fame >= 40 && artist.sec.includes(c.g)).slice(0, 6);
   const l = b.length ? b : artistsByGenre[i].filter(notSeenYet).slice(0, 6);
   if (l.length) {
     showArtist(l[Math.floor(Math.random() * l.length)]);
@@ -92,9 +74,7 @@ function different() {
   }
 }
 function surprise() {
-  let l = artistsByGenre[Math.floor(Math.random() * genres.length)]
-    .filter(notSeenYet)
-    .slice(0, 12);
+  let l = artistsByGenre[Math.floor(Math.random() * genres.length)].filter(notSeenYet).slice(0, 12);
   if (l.length) {
     showArtist(l[Math.floor(Math.random() * l.length)]);
   } else {
@@ -104,80 +84,44 @@ function surprise() {
 
 function showBrowse() {
   selectedArtist = null;
-  remember("browse", showBrowse);
+  remember('browse', showBrowse);
   showPanel(
-    element("h2", {
-      textContent: "Browse",
-    }),
-    element("p", {
-      style: "margin:10px 0 14px",
-      textContent: "Pick a kind of music, or let the galaxy choose.",
-    }),
-    element("button", {
-      className: "go",
-      textContent: "Surprise me",
-      onclick: surprise,
-    }),
+    element('h2', { textContent: 'Browse' }),
+    element('p', { style: 'margin:10px 0 14px', textContent: 'Pick a kind of music, or let the galaxy choose.' }),
+    element('button', { className: 'go', textContent: 'Surprise me', onclick: surprise }),
     element(
-      "section",
+      'section',
       {},
       ...arms.map((a, k) => {
         let l = genres
           .map((q, i) => [q, i])
-          .filter((x) => x[0].a === k)
+          .filter(x => x[0].a === k)
           .sort(
             (x, y) =>
-              artistsByGenre[y[1]]
-                .slice(0, 40)
-                .reduce((t, artist) => t + artist.fame, 0) -
-              artistsByGenre[x[1]]
-                .slice(0, 40)
-                .reduce((t, artist) => t + artist.fame, 0),
+              artistsByGenre[y[1]].slice(0, 40).reduce((t, artist) => t + artist.fame, 0) -
+              artistsByGenre[x[1]].slice(0, 40).reduce((t, artist) => t + artist.fame, 0)
           );
-        const i = element("i");
+        const i = element('i');
         i.style.background = armColors[k];
         return element(
-          "details",
+          'details',
           {},
+          element('summary', {}, i, a, element('span', { textContent: l.length + ' genres' })),
           element(
-            "summary",
-            {},
-            i,
-            a,
-            element("span", {
-              textContent: l.length + " genres",
-            }),
-          ),
-          element(
-            "div",
-            {
-              className: "chips",
-            },
-            ...l.map(([q, i]) =>
-              element("button", {
-                textContent: q.n,
-                onclick: () => showGenre(i),
-              }),
-            ),
-          ),
+            'div',
+            { className: 'chips' },
+            ...l.map(([q, i]) => element('button', { textContent: q.n, onclick: () => showGenre(i) }))
+          )
         );
-      }),
+      })
     ),
     element(
-      "p",
-      {
-        style: "margin-top:18px",
-      },
-      element("button", {
-        textContent: "Show me around",
-        onclick: startTour,
-      }),
-      " ",
-      element("button", {
-        textContent: "How this works",
-        onclick: showAbout,
-      }),
-    ),
+      'p',
+      { style: 'margin-top:18px' },
+      element('button', { textContent: 'Show me around', onclick: startTour }),
+      ' ',
+      element('button', { textContent: 'How this works', onclick: showAbout })
+    )
   );
 }
 
@@ -207,21 +151,16 @@ function updatePlace(dt) {
     return;
   }
   currentPlace = b;
-  byId("where").textContent =
-    b === -2
-      ? "The pulsar"
-      : b < 0
-        ? "Whole galaxy"
-        : arms[genres[b].a] + " › " + genres[b].n;
+  byId('where').textContent = b === -2 ? 'The pulsar' : b < 0 ? 'Whole galaxy' : arms[genres[b].a] + ' › ' + genres[b].n;
 }
 
 const hintCount = () => {
-  return recall("galaxy-hints", 0);
+  return recall('galaxy-hints', 0);
 };
 function countHint() {
   let n = hintCount() + 1;
-  store("galaxy-hints", n);
+  store('galaxy-hints', n);
   if (n > 2) {
-    byId("hint").hidden = true;
+    byId('hint').hidden = true;
   }
 }

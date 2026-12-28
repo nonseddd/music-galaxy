@@ -9,7 +9,7 @@ function drawLabel(key, t, x, y, f, o) {
   let b = [x - w, y - h, x + w, y + h];
   let ok = b[2] > 0 && b[0] < viewWidth && b[3] > 0 && b[1] < viewHeight && o.a > 0.02;
   if (ok && !o.force) {
-    ok = !labelBoxes.some((q) => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]);
+    ok = !labelBoxes.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]);
   }
   if (ok) {
     labelBoxes.push(b);
@@ -43,7 +43,7 @@ function armNames(a) {
   armPaths.forEach((p, i) => {
     let q = p
       .filter((_, j) => j > 60)
-      .map((v) => {
+      .map(v => {
         const r = Math.hypot(...v);
         return project(v[0] * (1 + 62 / r), v[1] * (1 + 62 / r));
       })
@@ -139,7 +139,6 @@ const findVisibleGenres = () => {
   }
 };
 
-
 let streaks = [];
 let speed = 0;
 let previousCamera = null;
@@ -151,19 +150,17 @@ function drawSpaceEffects(T, dt) {
     return;
   }
   if (previousCamera && dt) {
-    const v = (Math.abs(camera.l - previousCamera[2]) * 1.1 + Math.hypot(camera.x - previousCamera[0], camera.y - previousCamera[1]) / cameraDistance) / dt;
+    const v =
+      (Math.abs(camera.l - previousCamera[2]) * 1.1 +
+        Math.hypot(camera.x - previousCamera[0], camera.y - previousCamera[1]) / cameraDistance) /
+      dt;
     speed += ((currentFlight ? v : 0) - speed) * Math.min(1, dt * 6);
   }
   previousCamera = [camera.x, camera.y, camera.l];
   const a = ramp(speed, 0.35, 2.2);
   if (a > 0.01) {
     if (!streaks.length) {
-      streaks = Array.from(
-        {
-          length: isWideScreen() ? 130 : 60,
-        },
-        () => [Math.random() * 6.28, Math.random()],
-      );
+      streaks = Array.from({ length: isWideScreen() ? 130 : 60 }, () => [Math.random() * 6.28, Math.random()]);
     }
     const R = Math.hypot(viewWidth, viewHeight) * 0.62;
     const cx = (viewWidth / 2) * (1 + offsetX);
@@ -190,12 +187,7 @@ function drawSpaceEffects(T, dt) {
     ctx.lineCap = 'butt';
   }
   if (!shootingStar && (nextShoot -= dt) < 0) {
-    shootingStar = {
-      x: Math.random() * viewWidth,
-      y: Math.random() * viewHeight * 0.45,
-      a: 0.35 + Math.random() * 0.5,
-      n: 0,
-    };
+    shootingStar = { x: Math.random() * viewWidth, y: Math.random() * viewHeight * 0.45, a: 0.35 + Math.random() * 0.5, n: 0 };
     if (Math.random() < 0.5) {
       shootingStar.a = Math.PI - shootingStar.a;
     }
@@ -250,11 +242,11 @@ function drawOverlay(T, dt) {
     const p = projectStar(player.s);
     if (p && !reducedMotion) {
       for (const q of beat.rings) {
-        const e = (q[0] - 30) / 760 / 1.1;
-        if (e < 0 || e > 1) {
+        const e = q[0] / 1.1;
+        if (e > 1) {
           continue;
         }
-        ctx.globalAlpha = 0.75 * (1 - e);
+        ctx.globalAlpha = 0.6 * q[1] * (1 - e);
         ctx.strokeStyle = '#8ff0ff';
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -268,35 +260,24 @@ function drawOverlay(T, dt) {
     homeStar.list.forEach((other, i) => {
       const k = homeStar.k[i];
       const c = friend ? myColor : genres[other.g].hex;
-      drawCurve(h, projectStar(other), {
-        a: 0.07 + 0.8 * k,
-        c,
-        w: 0.7 + 2.1 * k,
-      });
+      drawCurve(h, projectStar(other), { a: 0.07 + 0.8 * k, c, w: 0.7 + 2.1 * k });
     });
     if (friend && friend.home) {
       const B = friend.home;
       const p = projectStar(B);
       B.list.forEach((other, i) =>
-        drawCurve(p, projectStar(other), {
-          a: 0.07 + 0.8 * B.k[i],
-          c: friendColor,
-          w: 0.7 + 2.1 * B.k[i],
-        }),
+        drawCurve(p, projectStar(other), { a: 0.07 + 0.8 * B.k[i], c: friendColor, w: 0.7 + 2.1 * B.k[i] })
       );
-      drawCurve(h, p, {
-        a: 0.95,
-        c: '#ffffff',
-        w: 2,
-        d: [3, 8],
-        s: -T * (reducedMotion ? 0 : 18),
-      });
+      drawCurve(h, p, { a: 0.95, c: '#ffffff', w: 2, d: [3, 8], s: -T * (reducedMotion ? 0 : 18) });
       if (h && p && friend.score != null && Math.hypot(h[0] - p[0], h[1] - p[1]) > 110) {
-        drawLabel('score', friend.score + '% similar', (h[0] + p[0]) / 2 + (p[1] - h[1]) * 0.07, (h[1] + p[1]) / 2 - (p[0] - h[0]) * 0.07 - 14, 15, {
-          a: 1,
-          c: '#ffffff',
-          force: 1,
-        });
+        drawLabel(
+          'score',
+          friend.score + '% similar',
+          (h[0] + p[0]) / 2 + (p[1] - h[1]) * 0.07,
+          (h[1] + p[1]) / 2 - (p[0] - h[0]) * 0.07 - 14,
+          15,
+          { a: 1, c: '#ffffff', force: 1 }
+        );
       }
       if (p) {
         drawGlow(p[0], p[1], Math.max(20, Math.min(60, p[2] * 4)), friendColor);
@@ -306,24 +287,14 @@ function drawOverlay(T, dt) {
         ctx.beginPath();
         ctx.arc(p[0], p[1], 11, 0, 7);
         ctx.stroke();
-        drawLabel('pal', friend.user, p[0], p[1] - 25, 17, {
-          a: 1,
-          c: '#ffc4ee',
-          m: 'Michroma, sans-serif',
-          force: 1,
-        });
+        drawLabel('pal', friend.user, p[0], p[1] - 25, 17, { a: 1, c: '#ffc4ee', m: 'Michroma, sans-serif', force: 1 });
       }
     }
     const artist = !friend && listener.sets[1 - listener.i] && listener.sets[1 - listener.i].home;
     if (artist && (artist.g !== homeStar.g || Math.hypot(artist.ox - homeStar.ox, artist.oy - homeStar.oy) > 9)) {
       let p = projectStar(artist);
       if (p) {
-        drawCurve(p, h, {
-          a: 0.4,
-          c: '#9fc4ff',
-          d: [2, 7],
-          w: 1.6,
-        });
+        drawCurve(p, h, { a: 0.4, c: '#9fc4ff', d: [2, 7], w: 1.6 });
         drawGlow(p[0], p[1], 12, '#9fc4ff', 0.7);
         if (l < 6.8 + farShift) {
           drawLabel('prev', 'You, ' + listener.sets[1 - listener.i].label.toLowerCase(), p[0], p[1] - 16, 14, {
@@ -359,12 +330,7 @@ function drawOverlay(T, dt) {
         ctx.arc(h[0], h[1], 11 + k * 38, 0, 7);
         ctx.stroke();
       }
-      drawLabel('you', 'You', h[0], h[1] + 25, 17, {
-        a: 1,
-        c: '#ffd9a6',
-        m: 'Michroma, sans-serif',
-        force: 1,
-      });
+      drawLabel('you', 'You', h[0], h[1] + 25, 17, { a: 1, c: '#ffd9a6', m: 'Michroma, sans-serif', force: 1 });
     }
   }
   for (const [artist, c] of [
@@ -380,11 +346,7 @@ function drawOverlay(T, dt) {
         ctx.beginPath();
         ctx.arc(p[0], p[1], Math.max(9, p[2] * 1.1), 0, 7);
         ctx.stroke();
-        drawLabel('s' + artist.i, artist.name, p[0], p[1] - Math.max(20, p[2] * 1.1 + 13), 16, {
-          a: 1,
-          c,
-          force: 1,
-        });
+        drawLabel('s' + artist.i, artist.name, p[0], p[1] - Math.max(20, p[2] * 1.1 + 13), 16, { a: 1, c, force: 1 });
       }
     }
   }
@@ -395,10 +357,7 @@ function drawOverlay(T, dt) {
       }
       let p = projectStar(artist);
       if (p && artist !== selectedArtist && artist !== hoveredArtist) {
-        drawLabel('s' + artist.i, artist.name, p[0], p[1] - Math.max(13, p[2] + 10), 15, {
-          a: 1,
-          c: '#ffd9a6',
-        });
+        drawLabel('s' + artist.i, artist.name, p[0], p[1] - Math.max(13, p[2] + 10), 15, { a: 1, c: '#ffd9a6' });
       }
     });
   }
@@ -409,10 +368,7 @@ function drawOverlay(T, dt) {
       }
       const p = projectStar(artist);
       if (p && artist !== selectedArtist && artist !== hoveredArtist) {
-        drawLabel('s' + artist.i, artist.name, p[0], p[1] - Math.max(13, p[2] + 10), 15, {
-          a: 1,
-          c: '#ffc4ee',
-        });
+        drawLabel('s' + artist.i, artist.name, p[0], p[1] - Math.max(13, p[2] + 10), 15, { a: 1, c: '#ffc4ee' });
       }
     });
   }
@@ -422,11 +378,14 @@ function drawOverlay(T, dt) {
   if (aG > 0.02) {
     for (const [i, p] of visibleGenres.slice().sort((a, b) => genres[b[0]].c - genres[a[0]].c)) {
       const genre = genres[i];
-      drawLabel('g' + genre.n, genre.n, p[0], p[1] - (l < 5.6 ? genre.r * p[2] * cosTilt * 1.12 + 12 : 0), l < 5.6 ? 17 : small ? 12.5 : 14, {
-        a: aG,
-        m: 'Michroma, sans-serif',
-        c: '#fff4e2',
-      });
+      drawLabel(
+        'g' + genre.n,
+        genre.n,
+        p[0],
+        p[1] - (l < 5.6 ? genre.r * p[2] * cosTilt * 1.12 + 12 : 0),
+        l < 5.6 ? 17 : small ? 12.5 : 14,
+        { a: aG, m: 'Michroma, sans-serif', c: '#fff4e2' }
+      );
     }
   }
   if (aM > 0.02) {
@@ -435,11 +394,7 @@ function drawOverlay(T, dt) {
       genre.m.forEach((m, k) => {
         const z = project(...rotatePoint(genre, genre.ml[k * 2], genre.ml[k * 2 + 1]));
         if (z) {
-          drawLabel('m' + i + '_' + k, capitalize(m), z[0], z[1], 14, {
-            a: aM * 0.95,
-            c: genre.hex,
-            m: 'Michroma, sans-serif',
-          });
+          drawLabel('m' + i + '_' + k, capitalize(m), z[0], z[1], 14, { a: aM * 0.95, c: genre.hex, m: 'Michroma, sans-serif' });
         }
       });
     }

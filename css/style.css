@@ -1,3 +1,23 @@
+@font-face {
+  font-family: Michroma;
+  src: url(../fonts/michroma.woff2) format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: Saira;
+  src: url(../fonts/saira.woff2) format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Saira;
+  src: url(../fonts/saira-ext.woff2) format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range:
+    U+100-130, U+132-151, U+154-17F, U+18F, U+192, U+1A0-1B0, U+1C4-1DC, U+1E6-1EB, U+1FA-21B, U+22A-233, U+237, U+259, U+272,
+    U+1E0C-1E9F, U+1EF2-1EF9, U+2020, U+20A1-20BD, U+2113;
+}
 :root,
 :root[data-theme] {
   color-scheme: dark;
@@ -225,6 +245,7 @@ a {
   display: flex;
   gap: 8px;
   align-items: flex-start;
+  z-index: 6;
   width: min(620px, calc(100vw - 32px));
 }
 .find {
@@ -242,7 +263,8 @@ a {
   top: 48px;
   background: #0a0d18;
   border-radius: 6px;
-  overflow: hidden;
+  max-height: calc(100vh - 90px);
+  overflow-y: auto;
   z-index: 5;
 }
 #fh {
@@ -788,6 +810,17 @@ details .chips {
     height: 43vh;
     border-radius: 14px 14px 0 0;
     padding-top: 16px;
+    background: #0a0d18;
+  }
+  #hits {
+    position: fixed;
+    top: 62px;
+    left: 16px;
+    right: 16px;
+  }
+  #fh {
+    right: auto;
+    width: calc(100vw - 64px);
   }
   #pane.shut {
     transform: translateY(calc(102% + 80px));

@@ -6,10 +6,7 @@ async function drawShareCard() {
   let Y = 1350;
   let BY = 60;
   const BH = 1000;
-  const canvas = element('canvas', {
-    width: X,
-    height: Y,
-  });
+  const canvas = element('canvas', { width: X, height: Y });
   const k = canvas.getContext('2d');
   try {
     await Promise.all(['400 62px Michroma', '400 32px Saira', '600 32px Saira'].map(f => document.fonts.load(f)));
@@ -17,21 +14,7 @@ async function drawShareCard() {
     console.warn('Fonts did not load', error);
   }
   // draw one frame at card size, then restore the view
-  const keep = [
-    viewWidth,
-    viewHeight,
-    pixelRatio,
-    renderQuality,
-    offsetX,
-    offsetY,
-    {
-      ...camera,
-    },
-    {
-      ...lightSpeed,
-    },
-    phase,
-  ];
+  const keep = [viewWidth, viewHeight, pixelRatio, renderQuality, offsetX, offsetY, { ...camera }, { ...lightSpeed }, phase];
   viewWidth = X;
   viewHeight = BH;
   pixelRatio = 1;
@@ -163,11 +146,9 @@ async function drawShareCard() {
     put(Math.round(w * 100) + '%', X - 72, yy, '600 32px ' + B, '#f3efe6', 90, 'right');
   });
   const lead =
-    ({
-      Recent: 'Most played lately:',
-      'All time': 'Most played ever:',
-      'Last 12 months': 'Most played this past year:',
-    }[set.label] || 'Favorites:') + ' ';
+    ({ Recent: 'Most played lately:', 'All time': 'Most played ever:', 'Last 12 months': 'Most played this past year:' }[
+      set.label
+    ] || 'Favorites:') + ' ';
   k.textAlign = 'left';
   k.font = `400 32px ${B}, sans-serif`;
   let cx = 72 + k.measureText(lead).width;
@@ -192,7 +173,8 @@ async function drawShareCard() {
   k.fillStyle = '#ffffff2e';
   k.fillRect(72, 1236, 936, 1);
   put('Music galaxy', 72, 1290, '400 26px ' + M, '#f3efe6', 400);
-  let link = config.link || (location.protocol === 'https:' ? (location.host + location.pathname).replace(/index\.html$|\/$/g, '') : '');
+  let link =
+    config.link || (location.protocol === 'https:' ? (location.host + location.pathname).replace(/index\.html$|\/$/g, '') : '');
   put(link ? 'Find your star at ' + link : 'Every star is an artist', X - 72, 1290, '400 28px ' + B, '#c9ccd8', 560, 'right');
   return canvas;
 }
@@ -204,64 +186,35 @@ async function showShareCard() {
   selectedArtist = null;
   remember('card', showShareCard);
   let who = listener.user ? listener.user + '’s star' : 'Your star';
-  const box = element(
-    'div',
-    {
-      className: 'card',
-    },
-    element('p', {
-      className: 'mut',
-      textContent: 'Making your picture…',
-    }),
-  );
-  showPanel(
-    element('h2', {
-      textContent: 'Share ' + (listener.user ? who : 'your star'),
-    }),
-    box,
-  );
+  const box = element('div', { className: 'card' }, element('p', { className: 'mut', textContent: 'Making your picture…' }));
+  showPanel(element('h2', { textContent: 'Share ' + (listener.user ? who : 'your star') }), box);
   let c;
   try {
     c = await drawShareCard();
   } catch (error) {
     console.error(error);
     box.replaceChildren(
-      element('p', {
-        textContent: 'The picture didn’t work this time. Try again.',
-      }),
-      element('button', {
-        textContent: 'Try again',
-        onclick: showShareCard,
-      }),
+      element('p', { textContent: 'The picture didn’t work this time. Try again.' }),
+      element('button', { textContent: 'Try again', onclick: showShareCard })
     );
     return;
   }
   const file = 'music-galaxy-' + (normalize(listener.user).replace(/[^a-z0-9]+/g, '-') || 'star') + '.png';
   const blob = await new Promise(k => c.toBlob(k, 'image/png'));
-  const f = new File([blob], file, {
-    type: 'image/png',
-  });
+  const f = new File([blob], file, { type: 'image/png' });
   const b = [];
-  if (
-    navigator.canShare?.({
-      files: [f],
-    })
-  ) {
+  if (navigator.canShare?.({ files: [f] })) {
     b.push(
       element('button', {
         className: 'go',
         textContent: 'Share',
         onclick: () =>
-          navigator
-            .share({
-              files: [f],
-            })
-            .catch(e => {
-              if (e.name !== 'AbortError') {
-                console.error(e);
-              }
-            }),
-      }),
+          navigator.share({ files: [f] }).catch(e => {
+            if (e.name !== 'AbortError') {
+              console.error(e);
+            }
+          }),
+      })
     );
   }
   b.push(
@@ -270,16 +223,13 @@ async function showShareCard() {
       textContent: 'Save picture',
       onclick: () => {
         const u = URL.createObjectURL(blob);
-        const a = element('a', {
-          href: u,
-          download: file,
-        });
+        const a = element('a', { href: u, download: file });
         document.body.append(a);
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(u), 9e3);
       },
-    }),
+    })
   );
   let img = element('img', {
     alt: `${who} on the music galaxy, in ${genres[homeStar.g].n}`,
@@ -287,26 +237,13 @@ async function showShareCard() {
   });
   box.replaceChildren(
     img,
-    element(
-      'div',
-      {
-        className: 'chips',
-        style: 'margin-top:12px',
-      },
-      ...b,
-    ),
+    element('div', { className: 'chips', style: 'margin-top:12px' }, ...b),
     ...(listener.sets.length > 1
       ? [
-          element('p', {
-            className: 'sm mut',
-            style: 'margin:14px 0 6px',
-            textContent: 'Show listening from',
-          }),
+          element('p', { className: 'sm mut', style: 'margin:14px 0 6px', textContent: 'Show listening from' }),
           element(
             'div',
-            {
-              className: 'seg',
-            },
+            { className: 'seg' },
             ...listener.sets.map((x, i) => {
               const button = element('button', {
                 textContent: x.label,
@@ -317,10 +254,10 @@ async function showShareCard() {
               });
               button.setAttribute('aria-pressed', i === listener.i);
               return button;
-            }),
+            })
           ),
         ]
-      : []),
+      : [])
   );
 }
 
@@ -328,9 +265,7 @@ function showAbout() {
   selectedArtist = null;
   remember('about', showAbout);
   showPanel(
-    element('h2', {
-      textContent: 'How the galaxy works',
-    }),
+    element('h2', { textContent: 'How the galaxy works' }),
     ...[
       [
         'Arms and genres',
@@ -342,7 +277,10 @@ function showAbout() {
       ],
       ['Your lines', 'The brighter the line, the more you play that artist.'],
       ['The pulsar', 'The star in the middle beats along with whatever is playing, and takes on the color of its genre.'],
-      ['Song previews', 'They come from Apple’s public search and last 30 seconds. Each one links to the full song on Apple Music.'],
+      [
+        'Song previews',
+        'They come from Apple’s public search and last 30 seconds. Each one links to the full song on Apple Music.',
+      ],
       ['Similar artists', 'Matched by shared genre tags first, then by how the songs sound.'],
       [
         'Comparing stars',
@@ -356,36 +294,13 @@ function showAbout() {
         'Credits',
         'Artist data is from Spotify, through public research datasets. Genre stories were written for this site, and the live extracts come from Wikipedia. Listening data comes from ListenBrainz, which can import Last.fm and Spotify history for free.',
       ],
-    ].map(([h, p]) =>
-      element(
-        'section',
-        {},
-        element('h3', {
-          textContent: h,
-        }),
-        element('p', {
-          textContent: p,
-        }),
-      ),
-    ),
+    ].map(([h, p]) => element('section', {}, element('h3', { textContent: h }), element('p', { textContent: p }))),
     element(
       'p',
-      {
-        style: 'margin-top:14px',
-      },
-      element('a', {
-        href: 'https://www.last.fm',
-        target: '_blank',
-        rel: 'noopener',
-        textContent: 'Last.fm',
-      }),
+      { style: 'margin-top:14px' },
+      element('a', { href: 'https://www.last.fm', target: '_blank', rel: 'noopener', textContent: 'Last.fm' }),
       ' and ',
-      element('a', {
-        href: 'https://listenbrainz.org',
-        target: '_blank',
-        rel: 'noopener',
-        textContent: 'ListenBrainz',
-      }),
-    ),
+      element('a', { href: 'https://listenbrainz.org', target: '_blank', rel: 'noopener', textContent: 'ListenBrainz' })
+    )
   );
 }
